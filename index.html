@@ -1058,7 +1058,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
     <!-- REVENUS -->
     <div id="pg-revenus" style="display:none">
       <div class="sec">Revenus</div>
-      <div class="card" id="rev-per-card"><div id="per-bar-rev"></div><div id="rev-per-sum"></div></div>
+      <div class="card" id="rev-per-card"><div id="per-bar-rev"></div><div id="rev-per-sum"></div><div class="bdg bb" style="margin-top:10px;display:inline-block" onclick="ouvrirComparaison()">&#x1F4CA; Comparer deux p&#xe9;riodes</div></div>
       <div class="card">
         <div class="sr"><span>Salaire net</span><span id="r-sal">0 F</span></div>
         <div class="sr"><span>Primes et Indemnites</span><span id="r-prim">0 F</span></div>
@@ -1072,7 +1072,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
     <!-- DEPENSES -->
     <div id="pg-depenses" style="display:none">
       <div class="sec">Depenses</div>
-      <div class="card" id="dep-per-card"><div id="per-bar-dep"></div><div id="dep-per-sum"></div></div>
+      <div class="card" id="dep-per-card"><div id="per-bar-dep"></div><div id="dep-per-sum"></div><div class="bdg bb" style="margin-top:10px;display:inline-block" onclick="ouvrirComparaison()">&#x1F4CA; Comparer deux p&#xe9;riodes</div></div>
       <div class="card"><div class="card-hd">Repartition</div><div class="ch"><canvas id="ch-dep"></canvas></div></div>
       <div class="card"><div class="card-hd">Par categorie</div><div id="dep-cats"></div></div>
       <div class="card" id="dep-hist-card"><div class="card-hd" id="dep-hist-hd">Historique</div><div id="dep-list"></div></div>
@@ -1908,6 +1908,16 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
   <div class="fg"><label class="fl">Code tiers</label><select class="fc" id="tx-tiers"><option value="">- Aucun tiers -</option></select></div>
   <div class="fr"><div class="fg"><label class="fl">Montant (FCFA)</label><input class="fc" type="number" id="tx-amt" oninput="majTxFraisSeuls()"></div><div class="fg"><label class="fl">Date</label><input class="fc" type="date" id="tx-date"></div></div>
   <div class="fg"><label class="fl">Frais (optionnel)</label><input class="fc" type="number" id="tx-frais" placeholder="ex: 100 (frais de transaction)" oninput="majTxFraisSeuls()"><div id="tx-frais-hint" style="font-size:calc(12px*var(--fscale));color:var(--text2);margin-top:6px;line-height:1.5"></div></div>
+  <div class="fg"><label class="fl">Affectation a un projet (optionnel)</label>
+    <select class="fc" id="tx-proj-mode" onchange="paToggle('tx')">
+      <option value="aucune">Ne pas affecter</option>
+      <option value="unique">Affecter a un projet</option>
+      <option value="split">Repartir entre plusieurs projets</option>
+    </select>
+  </div>
+  <div class="fg" id="tx-proj-unique-row" style="display:none"><select class="fc" id="tx-proj-unique"></select></div>
+  <div id="tx-proj-split-rows" style="display:none"></div>
+  <div class="bdg bb" id="tx-proj-split-add" style="display:none;margin-bottom:10px" onclick="paAjouter('tx')">+ Ajouter un projet</div>
   <button class="btn-p btn-gold" onclick="saveTx()">Enregistrer</button><button class="btn-s" onclick="closeOv('ov-tx')">Annuler</button>
 </div></div>
 
@@ -1933,6 +1943,16 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
   <div class="fg"><label class="fl">Code tiers</label><select class="fc" id="rev-tiers"><option value="">- Aucun tiers -</option></select></div>
   <div class="fr"><div class="fg"><label class="fl">Montant (FCFA)</label><input class="fc" type="number" id="rev-amt"></div><div class="fg"><label class="fl">Date</label><input class="fc" type="date" id="rev-date"></div></div>
   <div class="fg"><label class="fl">Frais (optionnel)</label><input class="fc" type="number" id="rev-frais" placeholder="ex: 100 (frais de transaction)"></div>
+  <div class="fg"><label class="fl">Affectation a un projet (optionnel)</label>
+    <select class="fc" id="rev-proj-mode" onchange="paToggle('rev')">
+      <option value="aucune">Ne pas affecter</option>
+      <option value="unique">Affecter a un projet</option>
+      <option value="split">Repartir entre plusieurs projets</option>
+    </select>
+  </div>
+  <div class="fg" id="rev-proj-unique-row" style="display:none"><select class="fc" id="rev-proj-unique"></select></div>
+  <div id="rev-proj-split-rows" style="display:none"></div>
+  <div class="bdg bb" id="rev-proj-split-add" style="display:none;margin-bottom:10px" onclick="paAjouter('rev')">+ Ajouter un projet</div>
   <button class="btn-p btn-gold" onclick="saveRev()">Enregistrer</button><button class="btn-s" onclick="closeOv('ov-rev')">Annuler</button>
 </div></div>
 
@@ -2746,6 +2766,11 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
   <button class="btn-s" style="margin-top:9px" onclick="closeOv('ov-confirm-regs')">Annuler</button>
 </div></div>
 
+<div class="ov" id="ov-cmp"><div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-hd"></div><div class="modal-title">Comparer deux p&#xe9;riodes</div>
+  <div id="cmp-body"></div>
+  <button class="btn-p" style="margin-top:14px;background:var(--card2,#1E3050);color:var(--text)" onclick="closeOv('ov-cmp')">Fermer</button>
+</div></div>
 <div class="ov" id="ov-trajet"><div class="modal" onclick="event.stopPropagation()">
   <div class="modal-hd"></div><div class="modal-title">Depense partagee</div>
   <div class="info-box" style="margin-bottom:10px">Pour un trajet, un petit dejeuner, un repas... offert avec plaisir : ni dette, ni creance. Le total est partage a parts egales, ou en montants differents si chacun a pris une part differente (ex : sandwich de 1 000 F et de 500 F). Ta part va dans la categorie choisie, la part des autres en Cadeaux (659).</div>
@@ -9385,6 +9410,160 @@ function histoRendreCliquable(div,type,idx){
     ouvrirHistoItem(type,idx);
   });
 }
+// ============ AFFECTATION A UN OU PLUSIEURS PROJETS (Mouvement, Revenu) ============
+// Meme principe que la Depense : une entree/sortie peut etre affectee a un projet ou repartie entre plusieurs.
+// Une operation affectee a un projet n'est JAMAIS comptee dans les depenses/revenus personnels (voir opProjet).
+function opProjet(x){return !!(x&&((x.projets&&x.projets.length)||x.projet));}
+function depensesPerso(){return (D.depenses||[]).filter(function(d){return !opProjet(d);});}
+function paToggle(pf){
+  var m=(G(pf+'-proj-mode')||{}).value||'aucune';
+  var u=G(pf+'-proj-unique-row'),r=G(pf+'-proj-split-rows'),a=G(pf+'-proj-split-add');
+  if(u)u.style.display=m==='unique'?'':'none';
+  if(r)r.style.display=m==='split'?'':'none';
+  if(a)a.style.display=m==='split'?'':'none';
+  if(m==='unique')remplirSelectProjetsActifs(G(pf+'-proj-unique'));
+  if(m==='split'&&r&&!r.children.length)paAjouter(pf);
+}
+function paAjouter(pf){
+  var wrap=G(pf+'-proj-split-rows');if(!wrap)return;
+  var row=document.createElement('div');row.className='fr';row.style.marginTop='6px';
+  row.innerHTML='<div class="fg"><select class="fc pa-proj"></select></div><div class="fg"><input class="fc pa-amt" type="number" placeholder="Montant"></div>';
+  wrap.appendChild(row);
+  remplirSelectProjetsActifs(row.querySelector('.pa-proj'));
+}
+function paLire(pf,amt){
+  var m=(G(pf+'-proj-mode')||{}).value||'aucune',splits=[];
+  if(m==='unique'){
+    var pc=(G(pf+'-proj-unique')||{}).value||'';
+    if(!pc){notif('Aucun projet actif a choisir',true);return {err:true};}
+    splits.push({code:pc,montant:amt});
+  } else if(m==='split'){
+    document.querySelectorAll('#'+pf+'-proj-split-rows .fr').forEach(function(row){
+      var code=row.querySelector('.pa-proj').value,mt=Number(row.querySelector('.pa-amt').value||0);
+      if(code&&mt>0)splits.push({code:code,montant:mt});
+    });
+    var s=splits.reduce(function(a,x){return a+x.montant;},0);
+    if(!splits.length||Math.abs(s-amt)>=1){notif('La somme des r\u00e9partitions doit correspondre au montant total ('+fmt(amt)+' F)',true);return {err:true};}
+  }
+  return {splits:splits};
+}
+function paReset(pf){
+  var m=G(pf+'-proj-mode');if(m)m.value='aucune';
+  var r=G(pf+'-proj-split-rows');if(r)r.innerHTML='';
+  paToggle(pf);
+}
+// Remplace la ligne de charge/produit par une ligne par projet (chacune portant le code projet)
+function paLignes(lignes,code,splits){
+  if(!splits||!splits.length)return lignes;
+  var out=[];
+  lignes.forEach(function(l){
+    if(String(l.compte)===String(code)){splits.forEach(function(s){var c={};for(var k in l)c[k]=l[k];c.montant=s.montant;c.projet=s.code;out.push(c);});}
+    else out.push(l);
+  });
+  return out;
+}
+function paEnregistrer(splits,opType,date,lib,ref,extra){
+  (splits||[]).forEach(function(s){
+    var p=null;(D.projets||[]).forEach(function(q){if(q.code===s.code)p=q;});
+    if(p)enregistrerOperationExistanteProjet(p,opType,s.montant,date,lib,ref,extra);
+  });
+}
+// Total affecte aux projets sur la periode (affiche sous les totaux personnels, qui ne le comptent pas)
+function totalAffecteProjets(sens,bP){
+  var tot=0,arr=sens==='dep'?(D.depenses||[]):(D.revenus||[]),tt=sens==='dep'?'debit':'credit';
+  arr.forEach(function(d){if(opProjet(d)&&dansPeriode(d.date,bP))tot+=Number(d.montant||0);});
+  (D.transactions||[]).forEach(function(t){if(t.type===tt&&t.projets&&t.projets.length&&dansPeriode(t.date,bP))tot+=Number(t.montant||0);});
+  return tot;
+}
+function noteProjetsHtml(tot){
+  return tot>0?'<div style="font-size:calc(12px*var(--fscale));color:var(--text2);margin-top:8px;border-top:1px solid var(--border);padding-top:8px">Affect\u00e9 aux projets (non compt\u00e9 ici) : <b>'+fmt(tot)+' F</b></div>':'';
+}
+// ============ COMPARAISON DE PERIODES (visuels + suggestions) ============
+var _cmpMode='mois',_cmpPerso={a:{d:'',f:''},b:{d:'',f:''}};
+function cmpBornes(){
+  if(_cmpMode==='perso'){
+    var a=_cmpPerso.a,b=_cmpPerso.b;
+    if(!a.d||!a.f||!b.d||!b.f)return null;
+    return {A:{d:a.d,f:a.f,code:'perso'},B:{d:b.d,f:b.f,code:'perso'}};
+  }
+  var A=bornesPeriode(_cmpMode);var B=periodePrecedente(A);
+  return B?{A:A,B:B}:null;
+}
+function cmpAgreger(b){
+  var r={rev:0,dep:0,nbR:0,nbD:0,catR:{},catD:{},frais:0};
+  revenusStats().forEach(function(x){if(!dansPeriode(x.date,b))return;var m=Number(x.montant||0);r.rev+=m;r.nbR++;var c=x.categorie||'Autre';r.catR[c]=(r.catR[c]||0)+m;});
+  depensesPayees().forEach(function(x){if(!dansPeriode(x.date,b))return;var m=Number(x.montant||0);r.dep+=m;r.nbD++;var c=x.categorie||'Autre';r.catD[c]=(r.catD[c]||0)+m;});
+  (D.ecritures||[]).forEach(function(e){if(!dansPeriode(e.date,b))return;(e.lignes||[]).forEach(function(l){if(String(l.compte).indexOf('627')===0)r.frais+=(l.sens==='D'?1:-1)*Number(l.montant||0);});});
+  r.net=r.rev-r.dep;r.taux=r.rev>0?Math.round(r.net/r.rev*100):null;
+  return r;
+}
+function cmpDelta(a,b,hausseBonne){
+  var d=a-b,pct=b>0?Math.round(d/b*100):null;
+  var coul=d===0?'var(--text2)':((hausseBonne?d>0:d<0)?'var(--green)':'var(--red)');
+  return '<span style="font-weight:700;color:'+coul+'">'+(d>0?'+':'')+fmt(d)+' F'+(pct===null?'':' ('+(d>0?'+':'')+pct+' %)')+'</span>';
+}
+function cmpKpi(lib,a,b,hb){
+  return '<div style="background:var(--bg2,rgba(255,255,255,.04));border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px">'+
+    '<div style="font-size:calc(11px*var(--fscale));text-transform:uppercase;letter-spacing:.06em;color:var(--text2)">'+lib+'</div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px"><span style="font-size:calc(20px*var(--fscale));font-weight:700">'+fmt(a)+' F</span><span style="font-size:calc(12px*var(--fscale))">'+cmpDelta(a,b,hb)+'</span></div>'+
+    '<div style="font-size:calc(12px*var(--fscale));color:var(--text2)">avant : '+fmt(b)+' F</div></div>';
+}
+function cmpBarres(titre,cA,cB,coulA,hb){
+  var keys={};Object.keys(cA).concat(Object.keys(cB)).forEach(function(k){keys[k]=1;});
+  var list=Object.keys(keys).map(function(k){return {k:k,a:cA[k]||0,b:cB[k]||0};}).sort(function(x,y){return Math.max(y.a,y.b)-Math.max(x.a,x.b);}).slice(0,8);
+  if(!list.length)return '';
+  var mx=Math.max.apply(null,list.map(function(x){return Math.max(x.a,x.b);}))||1;
+  var h='<div style="font-weight:700;margin:14px 0 6px">'+titre+'</div>';
+  list.forEach(function(x){
+    h+='<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:calc(12px*var(--fscale))"><span>'+escHtml(String(x.k).replace(/^\d+\|/,''))+'</span><span>'+cmpDelta(x.a,x.b,hb)+'</span></div>'+
+      '<div style="height:8px;border-radius:4px;background:'+coulA+';width:'+Math.max(2,x.a/mx*100)+'%;margin-top:3px"></div>'+
+      '<div style="height:8px;border-radius:4px;background:var(--text2);opacity:.45;width:'+Math.max(2,x.b/mx*100)+'%;margin-top:2px"></div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:calc(11px*var(--fscale));color:var(--text2)"><span>'+fmt(x.a)+' F</span><span>avant : '+fmt(x.b)+' F</span></div></div>';
+  });
+  return h;
+}
+function cmpSuggestions(A,B,bn){
+  var s=[];
+  function add(t,c){s.push('<div style="border-left:3px solid '+c+';padding:6px 10px;margin-bottom:8px;font-size:calc(13px*var(--fscale));line-height:1.45">'+t+'</div>');}
+  var dD=A.dep-B.dep;
+  if(B.dep>0&&dD/B.dep>0.1)add('Vos d\u00e9penses ont augment\u00e9 de <b>'+Math.round(dD/B.dep*100)+' %</b> ('+fmt(dD)+' F). Identifiez les cat\u00e9gories en hausse ci-dessous et fixez-vous un plafond pour la prochaine p\u00e9riode.','var(--red)');
+  else if(B.dep>0&&dD/B.dep<-0.1)add('Bravo : vos d\u00e9penses ont baiss\u00e9 de <b>'+Math.round(-dD/B.dep*100)+' %</b>. Placez la diff\u00e9rence ('+fmt(-dD)+' F) sur votre \u00e9pargne pour la consolider.','var(--green)');
+  var top=null,topD=0;Object.keys(A.catD).forEach(function(k){var d=A.catD[k]-(B.catD[k]||0);if(d>topD){topD=d;top=k;}});
+  if(top&&topD>0)add('La cat\u00e9gorie qui p\u00e8se le plus dans la hausse est <b>'+escHtml(String(top).replace(/^\d+\|/,''))+'</b> (+'+fmt(topD)+' F). C\'est le premier levier d\'\u00e9conomie.','var(--gold)');
+  if(B.rev>0&&(A.rev-B.rev)/B.rev<-0.1)add('Vos revenus ont recul\u00e9 de <b>'+Math.round((B.rev-A.rev)/B.rev*100)+' %</b>. Relancez vos clients/sources habituels et v\u00e9rifiez les encaissements en attente.','var(--red)');
+  else if(B.rev>0&&(A.rev-B.rev)/B.rev>0.1)add('Vos revenus progressent de <b>'+Math.round((A.rev-B.rev)/B.rev*100)+' %</b>. Veillez \u00e0 ce que vos d\u00e9penses ne suivent pas la m\u00eame pente.','var(--green)');
+  if(A.taux!==null){
+    if(A.taux<10)add('Taux d\'\u00e9pargne de <b>'+A.taux+' %</b> : sous 10 %, la marge est mince. Visez au moins 20 % en r\u00e9servant une part d\u00e8s l\'encaissement.','var(--red)');
+    else if(A.taux>=20)add('Taux d\'\u00e9pargne de <b>'+A.taux+' %</b> : tr\u00e8s bon niveau, continuez ainsi.','var(--green)');
+  }
+  if(B.frais>0&&A.frais>B.frais*1.2&&A.frais-B.frais>=500)add('Les frais de transfert/retrait sont pass\u00e9s de '+fmt(B.frais)+' F \u00e0 <b>'+fmt(A.frais)+' F</b>. Regroupez vos retraits et privil\u00e9giez les transferts gratuits ou les paiements directs.','var(--gold)');
+  if(A.nbD>B.nbD*1.3&&B.nbD>0)add('Vous avez fait <b>'+A.nbD+' d\u00e9penses</b> contre '+B.nbD+' avant : beaucoup de petits achats s\'accumulent. Un budget hebdomadaire aide \u00e0 les contr\u00f4ler.','var(--gold)');
+  if(!s.length)add('Situation stable entre les deux p\u00e9riodes : pas de variation marquante \u00e0 signaler.','var(--text2)');
+  return s.join('');
+}
+function cmpMode(m){_cmpMode=m;renderCmp();}
+function cmpPerso(w,k,v){_cmpPerso[w][k]=v;renderCmp();}
+function renderCmp(){
+  var el=G('cmp-body');if(!el)return;
+  var chips=[['mois','Ce mois'],['passe','Mois pass\u00e9'],['trim','Trimestre'],['annee','Ann\u00e9e'],['perso','Personnalis\u00e9']];
+  var h='<div class="chips">'+chips.map(function(c){return '<div class="chip'+(_cmpMode===c[0]?' on':'')+'" onclick="cmpMode(\''+c[0]+'\')">'+c[1]+'</div>';}).join('')+'</div>';
+  if(_cmpMode==='perso'){
+    ['a','b'].forEach(function(w){var p=_cmpPerso[w];
+      h+='<div style="font-size:calc(12px*var(--fscale));color:var(--text2);margin-top:8px">'+(w==='a'?'P\u00e9riode A (r\u00e9cente)':'P\u00e9riode B (de r\u00e9f\u00e9rence)')+'</div><div class="fr"><div class="fg"><input class="fc" type="date" value="'+escHtml(p.d)+'" onchange="cmpPerso(\''+w+'\',\'d\',this.value)"></div><div class="fg"><input class="fc" type="date" value="'+escHtml(p.f)+'" onchange="cmpPerso(\''+w+'\',\'f\',this.value)"></div></div>';});
+  }
+  var bn=cmpBornes();
+  if(!bn){el.innerHTML=h+'<div class="info-box" style="margin-top:10px">Choisissez les deux p\u00e9riodes \u00e0 comparer.</div>';return;}
+  var A=cmpAgreger(bn.A),B=cmpAgreger(bn.B);
+  h+='<div style="font-size:calc(12px*var(--fscale));color:var(--text2);margin:10px 0"><b style="color:var(--gold)">A</b> : '+escHtml(periodeLibelle(bn.A))+'<br><b>B</b> : '+escHtml(periodeLibelle(bn.B))+'</div>';
+  h+=cmpKpi('Revenus',A.rev,B.rev,true)+cmpKpi('D\u00e9penses',A.dep,B.dep,false)+cmpKpi('Solde (revenus - d\u00e9penses)',A.net,B.net,true);
+  h+='<div style="display:flex;justify-content:space-between;font-size:calc(12px*var(--fscale));color:var(--text2);margin-bottom:6px"><span>Taux d\'\u00e9pargne : <b>'+(A.taux===null?'-':A.taux+' %')+'</b> (avant '+(B.taux===null?'-':B.taux+' %')+')</span><span>Frais : '+fmt(A.frais)+' F (avant '+fmt(B.frais)+' F)</span></div>';
+  h+=cmpBarres('D\u00e9penses par cat\u00e9gorie',A.catD,B.catD,'var(--red)',false);
+  h+=cmpBarres('Revenus par cat\u00e9gorie',A.catR,B.catR,'var(--green)',true);
+  h+='<div style="font-weight:700;margin:16px 0 8px">Suggestions</div>'+cmpSuggestions(A,B,bn);
+  h+='<div style="font-size:calc(11px*var(--fscale));color:var(--text2);margin-top:8px">Barre color\u00e9e = p\u00e9riode A, barre grise = p\u00e9riode B. Les op\u00e9rations affect\u00e9es \u00e0 un projet et les d\u00e9penses offertes ne sont pas compt\u00e9es.</div>';
+  el.innerHTML=h;
+}
+function ouvrirComparaison(){renderCmp();openOv('ov-cmp');}
 function renderDettes(){
   var actives=(D.dettes||[]).filter(detteEstActive);
   var cloturees=(D.dettes||[]).filter(function(d){return !detteEstActive(d)&&d.autoType!=='decouvert_bancaire';});
@@ -12004,9 +12183,14 @@ function renderTres(){
     var logo='<div class="cpt-logo '+(CPT_LOGO[n]||'cCash')+'" style="width:36px;height:36px;font-size:calc(10px*var(--fscale));'+(liste?'':'margin-bottom:8px')+'">'+(CPT_EMJ[n]||n.slice(0,2))+'</div>';
     var nom='<div style="font-size:calc(12.5px*var(--fscale));font-weight:700">'+n+'</div>';
     var montant='<div style="font-size:calc(13.5px*var(--fscale));font-weight:700;color:'+(s>=0?'var(--green)':'var(--red)')+';margin-top:2px">'+fmt(s)+' F</div>';
+    if(n==='Frais Transfert'){
+      var fcum=fraisJournal(''),fmo=fraisJournal(today().slice(0,7));
+      nom='<div style="font-size:calc(12.5px*var(--fscale));font-weight:700">Frais (cumul)</div>';
+      montant='<div style="font-size:calc(13.5px*var(--fscale));font-weight:700;color:var(--text);margin-top:2px">'+fmt(fcum)+' F</div><div style="font-size:calc(11px*var(--fscale));color:var(--text2);margin-top:2px">Ce mois : '+fmt(fmo)+' F</div>';
+    }
     var btnHaut='<button class="btn-s" style="'+(liste?'width:34px;':'flex:1;')+'padding:6px;font-size:11px"'+(i===0?' disabled':'')+' onclick="deplacerCompteTres(\''+n+'\',-1)">&#x25B2;</button>';
     var btnBas='<button class="btn-s" style="'+(liste?'width:34px;':'flex:1;')+'padding:6px;font-size:11px"'+(i===ordre.length-1?' disabled':'')+' onclick="deplacerCompteTres(\''+n+'\',1)">&#x25BC;</button>';
-    var btnRegul=function(abs){return '<button style="'+(abs?'position:absolute;top:8px;right:8px;':'flex-shrink:0;')+'width:24px;height:24px;border-radius:6px;background:rgba(212,160,23,.15);border:none;color:var(--gold2);font-size:12px;line-height:1" title="Mettre a jour le solde" onclick="event.stopPropagation();ouvrirRegularisationDepuisTresorerie(\''+n+'\')">&#x2696;</button>';};
+    var btnRegul=function(abs){if(n==='Frais Transfert')return '';return '<button style="'+(abs?'position:absolute;top:8px;right:8px;':'flex-shrink:0;')+'width:24px;height:24px;border-radius:6px;background:rgba(212,160,23,.15);border:none;color:var(--gold2);font-size:12px;line-height:1" title="Mettre a jour le solde" onclick="event.stopPropagation();ouvrirRegularisationDepuisTresorerie(\''+n+'\')">&#x2696;</button>';};
     if(liste){
       // Liste verticale : 1 compte par ligne (logo | nom + solde | action), meme ordre que la grille.
       return '<div class="card" style="padding:10px 12px;margin-bottom:0;display:flex;align-items:center;gap:12px'+curseur+'"'+clic+'>'+logo+
@@ -13908,7 +14092,7 @@ function renderRev(){
   var totRev=revs.reduce(function(a,r){return a+Number(r.montant||0);},0);
   var pbR=periodePrecedente(bP),precRev=pbR?tousRev.filter(function(r){return dansPeriode(r.date,pbR);}).reduce(function(a,r){return a+Number(r.montant||0);},0):0;
   var barR=G('per-bar-rev');if(barR)barR.innerHTML=periodeBarHtml('rev');
-  var sumR=G('rev-per-sum');if(sumR)sumR.innerHTML=periodeResumeHtml('Total des revenus','var(--green)',totRev,bP,pbR,precRev,true);
+  var sumR=G('rev-per-sum');if(sumR)sumR.innerHTML=periodeResumeHtml('Total des revenus','var(--green)',totRev,bP,pbR,precRev,true)+noteProjetsHtml(totalAffecteProjets('rev',bP));
   var es=G('r-sal'),ep=G('r-prim'),ea=G('r-aut'),et=G('r-tot');
   if(es)es.textContent=fmt(sal)+' F';if(ep)ep.textContent=fmt(prim)+' F';
   if(ea)ea.textContent=fmt(Math.max(0,aut))+' F';if(et)et.textContent=fmt(sal+prim+Math.max(0,aut))+' F';
@@ -13951,23 +14135,24 @@ function _mouvementsCat(type){
   (D.transactions||[]).forEach(function(t){
     if(t.type!==type)return;
     var c=_mouvementCategorie(t);if(!c)return;
+    if(t.projets&&t.projets.length)return;
     out.push({categorie:c,libelle:t.libelle,montant:t.montant,date:t.date,tiers:t.tiers,compte:t.compte,_mouvement:true});
   });
   return out;
 }
 function revenusMouvements(){return _mouvementsCat('credit');}
 function depensesMouvements(){return _mouvementsCat('debit');}
-function revenusStats(){return (D.revenus||[]).concat(revenusMouvements());}
-function depensesPayees(){return (D.depenses||[]).concat(depensesMouvements()).filter(function(d){return !depenseOfferte(d);});}
+function revenusStats(){return (D.revenus||[]).filter(function(r){return !opProjet(r)&&!depenseOfferte(r);}).concat(revenusMouvements());}
+function depensesPayees(){return depensesPerso().concat(depensesMouvements()).filter(function(d){return !depenseOfferte(d);});}
 function renderDep(){
-  var bP=bornesPeriode(_periodes.dep||'mois',_periodePerso.dep),toutesDepAll=(D.depenses||[]).concat(depensesMouvements());
+  var bP=bornesPeriode(_periodes.dep||'mois',_periodePerso.dep),toutesDepAll=depensesPerso().concat(depensesMouvements());
   var toutesDep=toutesDepAll.filter(function(d){return dansPeriode(d.date,bP);});
   var cats={};toutesDep.forEach(function(d){if(depenseOfferte(d))return;cats[d.categorie]=(cats[d.categorie]||0)+Number(d.montant);});
   if(_depFiltreCat&&!(_depFiltreCat in cats))_depFiltreCat='';
   var tot=toutesDep.reduce(function(a,d){return depenseOfferte(d)?a:a+Number(d.montant);},0);
   var pbD=periodePrecedente(bP),precDep=pbD?toutesDepAll.filter(function(d){return !depenseOfferte(d)&&dansPeriode(d.date,pbD);}).reduce(function(a,d){return a+Number(d.montant||0);},0):0;
   var barD=G('per-bar-dep');if(barD)barD.innerHTML=periodeBarHtml('dep');
-  var sumD=G('dep-per-sum');if(sumD)sumD.innerHTML=periodeResumeHtml('Total depense','var(--red)',tot,bP,pbD,precDep,false);
+  var sumD=G('dep-per-sum');if(sumD)sumD.innerHTML=periodeResumeHtml('Total depense','var(--red)',tot,bP,pbD,precDep,false)+noteProjetsHtml(totalAffecteProjets('dep',bP));
   var pfx=['pfg','pfb','pfo','pfr','pfp'];
   var ec=G('dep-cats');
   var lstCats=Object.entries(cats).sort(function(a,b){return b[1]-a[1];});
@@ -14814,6 +14999,7 @@ function updateHdr(){
 // ============ RENDER ALL ============
 function renderAll(){
   try{migrerPromessesHorsBilan();}catch(e){}
+  try{synchroniserCompteurFrais();}catch(e){}
   if(window._alerteIntegriteInitiale){
     var _nAlerteInit=window._alerteIntegriteInitiale;window._alerteIntegriteInitiale=null;
     notif(_nAlerteInit+' anomalie(s) detectee(s) dans les donnees restaurees depuis le Cloud - consultez la page Controles pour les examiner (rien n\'a ete corrige automatiquement)',true);
@@ -16711,7 +16897,7 @@ function buildRevChart(){
 function buildDepChart(){
   var ctx=G('ch-dep');if(!ctx)return;kc('dp');
   var bPc=bornesPeriode(_periodes.dep||'mois',_periodePerso.dep);
-  var cats={};(D.depenses||[]).concat(depensesMouvements()).forEach(function(d){if(depenseOfferte(d)||!dansPeriode(d.date,bPc))return;cats[d.categorie]=(cats[d.categorie]||0)+Number(d.montant);});
+  var cats={};depensesPerso().concat(depensesMouvements()).forEach(function(d){if(depenseOfferte(d)||!dansPeriode(d.date,bPc))return;cats[d.categorie]=(cats[d.categorie]||0)+Number(d.montant);});
   if(!Object.keys(cats).length)return;
   ajusterHauteurGraphLegende(ctx,Object.keys(cats).length);
   charts['dp']=new Chart(ctx,{type:'pie',data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:C10,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#94A3B8',font:{size:11}}}}}});
@@ -16990,11 +17176,15 @@ function saveTx(){
   if(fraisSeuls){saveFraisSeuls(cpt,frais,lib,date,tiers);return;}
   // Categorie choisie dans le formulaire (avant : 70 en dur pour toute entree, 60 en dur pour toute sortie).
   var txCatVal=(G('tx-cat')||{}).value||(type==='credit'?'70|Salaire net':'60|Alimentation'),txCatParts=txCatVal.split('|'),txCode=txCatParts[0],txCat=txCatParts[1]||txCatParts[0];
+  var paTx=paLire('tx',amt);if(paTx.err)return;
   function finaliserTx(){
     var lignes=type==='credit'?[{compte:cptCode(cpt),lib:cpt,sens:'D',montant:amt,tiers:tiers},{compte:txCode,lib:lib,sens:'C',montant:amt,tiers:tiers}]:[{compte:txCode,lib:lib,sens:'D',montant:amt,tiers:tiers},{compte:cptCode(cpt),lib:cpt,sens:'C',montant:amt,tiers:tiers}];
+    lignes=paLignes(lignes,txCode,paTx.splits);
     var refTx=passerEcriture('TR',date,lib,lignes,'');
     if(!refTx){if(type!=='credit')annulerDebitApresEchecEcriture(cpt,amt,null);notif('Operation annulee - l\'ecriture correspondante a echoue',true);return;}
-    D.transactions.push({type:type,compte:cpt,libelle:lib,montant:amt,date:date,tiers:tiers,categorie:txCat});
+    D.transactions.push({type:type,compte:cpt,libelle:lib,montant:amt,date:date,tiers:tiers,categorie:txCat,projets:paTx.splits.length?paTx.splits:undefined});
+    paEnregistrer(paTx.splits,type==='credit'?'recette':'depense',date,lib,refTx,{cptSrc:cpt,categorie:txCat,tiers:tiers});
+    paReset('tx');
     if(type==='credit')D.comptes[cpt]=(D.comptes[cpt]||0)+amt;
     appliquerFrais(cpt,frais,lib,date,tiers);
     save();closeOv('ov-tx');notif('Operation enregistree'+(frais>0?' (frais: '+fmt(frais)+' F)':''));clr('tx-lib','tx-amt','tx-frais');try{majTxFraisSeuls();}catch(e){}
@@ -17016,12 +17206,26 @@ function txFraisSeuls(){
   var type=(G('tx-type')||{}).value||'credit';
   return type!=='credit'&&!Number((G('tx-amt')||{}).value||0)&&Number((G('tx-frais')||{}).value||0)>0;
 }
-function fraisDuMois(date){
-  var mois=String(date||today()).slice(0,7),tot=0;
-  (D.transactions||[]).forEach(function(t){
-    if(t.type==='debit'&&/^Frais/.test(String(t.libelle||''))&&String(t.date||'').slice(0,7)===mois)tot+=Number(t.montant||0);
+// Frais = ecritures du compte 627 (Frais sur transferts), seule source fiable : l'ancien calcul additionnait toute
+// sortie dont le libelle commence par "Frais" (ex. "Frais de scolarite"), ce qui gonflait le chiffre du mois et
+// ne correspondait plus a la carte "Frais Transfert". mois = 'AAAA-MM' (vide = depuis le debut).
+function fraisJournal(mois){
+  var tot=0;
+  (D.ecritures||[]).forEach(function(e){
+    if(mois&&String(e.date||'').slice(0,7)!==mois)return;
+    (e.lignes||[]).forEach(function(l){
+      if(String(l.compte).indexOf('627')!==0)return;
+      tot+=(l.sens==='D'?1:-1)*Number(l.montant||0);
+    });
   });
   return tot;
+}
+function fraisDuMois(date){return fraisJournal(String(date||today()).slice(0,7));}
+// Le compteur "Frais Transfert" doit toujours egaler le total des ecritures 627 (il avait derive).
+function synchroniserCompteurFrais(){
+  if(!D.comptes)return;
+  var v=fraisJournal('');
+  if(Math.abs((D.comptes['Frais Transfert']||0)-v)>0.5){D.comptes['Frais Transfert']=v;save();}
 }
 function majTxFraisSeuls(){
   var on=txFraisSeuls(),w=G('tx-cat-wrap'),h=G('tx-frais-hint');
@@ -17093,9 +17297,12 @@ function saveRev(){
   if(!lib||!amt){notif('Libelle et montant obligatoires',true);return;}
   var cptD=COMPTES_TRES.includes(cptVal)?cptCode(cptVal):'477';
   if(cptD==='477'&&!tiers){notif('Code tiers obligatoire pour une vente/un revenu a credit',true);return;}
-  var refRev=passerEcriture('VT',date,lib,[{compte:cptD,lib:cptVal,sens:'D',montant:amt,tiers:tiers},{compte:code,lib:cat,sens:'C',montant:amt,tiers:tiers}],'');
+  var paRv=paLire('rev',amt);if(paRv.err)return;
+  var refRev=passerEcriture('VT',date,lib,paLignes([{compte:cptD,lib:cptVal,sens:'D',montant:amt,tiers:tiers},{compte:code,lib:cat,sens:'C',montant:amt,tiers:tiers}],code,paRv.splits),'');
   if(!refRev){notif('Revenu annule - l\'ecriture correspondante a echoue',true);return;}
-  D.revenus.push({categorie:cat,libelle:lib,montant:amt,date:date,tiers:tiers,compte:cptVal});
+  D.revenus.push({categorie:cat,libelle:lib,montant:amt,date:date,tiers:tiers,compte:cptVal,projets:paRv.splits.length?paRv.splits:undefined});
+  paEnregistrer(paRv.splits,'recette',date,lib,refRev,{cptDest:cptVal,categorie:cat,tiers:tiers});
+  paReset('rev');
   if(COMPTES_TRES.includes(cptVal))D.comptes[cptVal]=(D.comptes[cptVal]||0)+amt;
   // Revenu/vente a credit (compte encaissement = 477, "pas encore encaisse") : l'ecriture reconnait deja
   // le produit (debit du compte 477), mais sans ceci la somme due par le tiers n'apparaissait jamais dans
@@ -18620,7 +18827,12 @@ var CF_OPS={
   saveTon:'la tontine',saveTonTransfert:'le transfert',saveTonCotiser:'la cotisation',saveTonRecevoir:'la r\u00e9ception',
   saveTonCollecter:'la collecte',saveTonVerser:'le versement',saveTonCloture:'la cl\u00f4ture',savePrelevTontine:'le pr\u00e9l\u00e8vement',
   saveProj:'le projet',saveProjOp:"l'op\u00e9ration du projet",saveRegularisation:'la r\u00e9gularisation',
-  doRealiserProm:'la promesse',saveTrajet:'le trajet',validerOp:"l'\u00e9criture"
+  doRealiserProm:'la promesse',saveTrajet:'le trajet',
+  doEncaisserPret:"l'encaissement",executerRembDepot:'la restitution du d\u00e9p\u00f4t',compenserDetteCreance:'la compensation',
+  promToDetteDirect:'la conversion en dette',promToDette:'la conversion en dette',declarerPerteCaisse:'la perte de caisse',
+  utiliserExcedent:"l'utilisation de l'exc\u00e9dent",confirmerSurplusAchat:'le paiement',doPaiementEcheance:"l'\u00e9ch\u00e9ance",
+  doRallongeEmprunt:'la rallonge',doRachatEmprunt:'le rachat',doDebloquerEmprunt:'le d\u00e9blocage',confirmerEffacerArdoise:"l'effacement de l'ardoise",
+  ddmSaveJeudi:"l'entr\u00e9e DDM",ddmSaveSortie:'la sortie DDM',validerOp:"l'\u00e9criture"
 };
 function cfCfg(){
   var c={};try{c=JSON.parse(localStorage.getItem(CF_KEY)||'{}')||{};}catch(e){}
@@ -18678,7 +18890,14 @@ function cfDry(orig,self,args){
 
 // ---- Difference avant / apres ----
 var CF_SUIVI=['dettes','prets','depots','emprunts','manquants','excedents','promesses'];
-function cfLabel(it){return (it&&(it.libelle||it.lib||it.nom||it.personne||it.creancier||it.debiteur||it.tiers||it.objet))||'';}
+function cfLabel(it){return (it&&(it.libelle||it.lib||it.nom||it.personne||it.motif||it.creancier||it.debiteur||it.tiers||it.objet))||'';}
+// Tableaux de donnees suivis : ceux de D et ceux de la Commission DDM (D.ddm.entrees / D.ddm.sorties).
+function cfArrays(d){
+  var o={};
+  Object.keys(d||{}).forEach(function(k){if(Array.isArray(d[k]))o[k]=d[k];});
+  if(d&&d.ddm){['entrees','sorties'].forEach(function(k){if(Array.isArray(d.ddm[k]))o['ddm.'+k]=d.ddm[k];});}
+  return o;
+}
 function cfDiff(A,B){
   var o={ecr:[],item:null,cpts:[],suivis:[],frais:0,debit:0,credit:0,montant:0,alertes:[],sig:false};
   var cfg=cfCfg();
@@ -18692,9 +18911,10 @@ function cfDiff(A,B){
     (e.lignes||[]).forEach(function(l){if(l.sens==='D'&&String(l.compte).indexOf('627')===0)o.frais+=Number(l.montant||0);});
   });
   var principal=null,tx=null;
-  Object.keys(B).forEach(function(k){
-    var nb=B[k],na=A[k];
-    if(!Array.isArray(nb)||k==='ecritures')return;
+  var BA=cfArrays(B),AA=cfArrays(A);
+  Object.keys(BA).forEach(function(k){
+    var nb=BA[k],na=AA[k];
+    if(k==='ecritures')return;
     var an=Array.isArray(na)?na.length:0;
     if(nb.length>an){
       var news=nb.slice(an);
@@ -18756,11 +18976,13 @@ function cfLigne(l,v,st){return '<div style="display:flex;justify-content:space-
 function cfOuvrir(titre,df,suite){
   cfEnsureOv();_cfSuite=suite;
   var cfg=cfCfg(),it=df.item||{},h='';
-  var lib=cfLabel(it)||((df.ecr[0]||{}).libelle)||'',date=it.date||((df.ecr[0]||{}).date)||'';
+  var lib=cfLabel(it)||((df.ecr[0]||{}).libelle)||'';
+  if(df.itemKey==='ddm.entrees')lib='Entr\u00e9e du jeudi'+(it.note?' - '+it.note:'');
+  var date=it.date||((df.ecr[0]||{}).date)||'';
   h+='<div class="modal-hd"></div><div class="card-hd" style="display:flex;justify-content:space-between;align-items:center">Confirmer '+escHtml(titre)+'<span onclick="cfAnnuler()" style="cursor:pointer;color:var(--text2);padding:4px 8px">\u2715</span></div>';
   h+='<div style="margin:6px 0 10px">';
   if(lib)h+=cfLigne('Libell\u00e9',escHtml(lib));
-  if(it.categorie)h+=cfLigne('Cat\u00e9gorie',escHtml(it.categorie));
+  if(it.categorie||it.cat)h+=cfLigne('Cat\u00e9gorie',escHtml(it.categorie||it.cat));
   if(it.tiers&&typeof it.tiers==='string')h+=cfLigne('Tiers',escHtml(it.tiers));
   if(date)h+=cfLigne('Date',escHtml(typeof fmtD==='function'?fmtD(date):date));
   var mt=Number(it.montant||0)||df.montant;
@@ -18768,6 +18990,7 @@ function cfOuvrir(titre,df,suite){
   if(mt>0)h+=cfLigne('Montant','<b>'+fmt(mt)+' F</b>');
   if(df.nbItems>1)h+=cfLigne('Lignes enregistr\u00e9es','<b>'+df.nbItems+'</b>');
   h+='</div>';
+  if(!df.cpts.length&&!df.ecr.length)h+='<div style="font-size:calc(12.5px*var(--fscale));color:var(--text2);margin-bottom:10px">Cette op\u00e9ration n\'affecte ni vos comptes ni votre tr\u00e9sorerie.</div>';
   df.alertes.forEach(function(a){
     var c=a.t==='r'?'var(--red)':'var(--gold)';
     h+='<div style="border:1px solid '+c+';border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:calc(13px*var(--fscale));line-height:1.45"><b style="color:'+c+'">'+a.h+'</b> '+escHtml(a.m)+'</div>';
@@ -18825,7 +19048,7 @@ function cfInstall(){
       var r=null;try{r=cfDry(o,self,args);}catch(e){r=null;}
       if(!r||r.err||!r.diff||!r.diff.sig)return o.apply(self,args);
       if(cfg.mode==='seuil'&&r.diff.montant<Number(cfg.seuil||0)&&!r.diff.alertes.length)return o.apply(self,args);
-      cfOuvrir(CF_OPS[n],r.diff,function(){o.apply(self,args);});
+      cfOuvrir(CF_OPS[n],r.diff,function(){_cfBusy=true;try{o.apply(self,args);}finally{_cfBusy=false;}});
     };
     w._cf=1;window[n]=w;
   });
