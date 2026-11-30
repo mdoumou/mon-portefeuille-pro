@@ -2538,6 +2538,43 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
   <button class="btn-p btn-gold" onclick="saveProjOp()">Enregistrer</button><button class="btn-s" onclick="closeOv('ov-proj-op')">Annuler</button>
 </div></div>
 
+<!-- PROJETS : categories, etapes et photos, fournisseurs, confirmation -->
+<input type="file" id="pjx-file-input" accept="image/*" multiple style="display:none" onchange="pjxFichiersChoisis()">
+<div class="ov" id="ov-pjx-cat"><div class="modal" onclick="event.stopPropagation()">
+  <div class="card-hd" id="pjx-cat-titre">Categorie</div>
+  <div class="fg"><label class="fl">Nom de la categorie</label><input class="fc" type="text" id="pjx-cat-nom" placeholder="ex: Materiaux"></div>
+  <div class="fg"><label class="fl">Compte de charge (comptabilite)</label><select class="fc" id="pjx-cat-compte"></select></div>
+  <div class="fg"><label class="fl">Budget prevu pour cette categorie (optionnel)</label><input class="fc" type="number" id="pjx-cat-budget" placeholder="ex: 1000000"></div>
+  <button class="btn-p btn-gold" onclick="pjxSaveCat()">Enregistrer</button><button class="btn-s" onclick="closeOv('ov-pjx-cat')">Annuler</button>
+</div></div>
+<div class="ov" id="ov-pjx-etape"><div class="modal" onclick="event.stopPropagation()">
+  <div class="card-hd" id="pjx-et-titre">Etape</div>
+  <div class="fg"><label class="fl">Etape</label><input class="fc" type="text" id="pjx-et-nom" placeholder="ex: Fondations"></div>
+  <div class="fr"><div class="fg"><label class="fl">Statut</label><select class="fc" id="pjx-et-statut" onchange="pjxStatutChange()"><option value="todo">A faire</option><option value="in_progress">En cours</option><option value="done">Termine</option><option value="blocked">Bloque</option></select></div>
+  <div class="fg"><label class="fl">Avancement (%)</label><input class="fc" type="number" id="pjx-et-av" min="0" max="100" value="0"></div></div>
+  <div class="fr"><div class="fg"><label class="fl">Debut</label><input class="fc" type="date" id="pjx-et-debut"></div><div class="fg"><label class="fl">Fin</label><input class="fc" type="date" id="pjx-et-fin"></div></div>
+  <div class="fg"><label class="fl">Observations</label><textarea class="fc" id="pjx-et-obs" rows="3"></textarea></div>
+  <div class="fg"><label class="fl">Ajouter des photos (plusieurs possibles)</label><input class="fc" type="file" id="pjx-et-files" accept="image/*" multiple></div>
+  <button class="btn-p btn-gold" onclick="pjxSaveEtape()">Enregistrer</button><button class="btn-s" onclick="closeOv('ov-pjx-etape')">Annuler</button>
+</div></div>
+<div class="ov" id="ov-pjx-fourn"><div class="modal" onclick="event.stopPropagation()">
+  <div class="card-hd" id="pjx-fo-titre">Fournisseur</div>
+  <div class="fg"><label class="fl">Tiers (fournisseur ou intervenant)</label><select class="fc" id="pjx-fo-tiers"></select><div id="pjx-fo-note" style="font-size:calc(11px*var(--fscale));color:var(--orange);margin-top:4px"></div></div>
+  <div class="fg"><label class="fl">Specialite</label><input class="fc" type="text" id="pjx-fo-spec" placeholder="ex: Materiaux, ciment"></div>
+  <div class="fg"><label class="fl">Telephone</label><input class="fc" type="tel" id="pjx-fo-tel"></div>
+  <button class="btn-p btn-gold" onclick="pjxSaveFourn()">Enregistrer</button><button class="btn-s" onclick="closeOv('ov-pjx-fourn')">Annuler</button>
+</div></div>
+<div class="ov" id="ov-pjx-photo"><div class="modal" onclick="event.stopPropagation()">
+  <img id="pjx-ph-img" alt="Photo" style="width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:var(--border)">
+  <button class="btn-p btn-red" style="margin-top:10px" onclick="pjxSupprPhoto()">Supprimer la photo</button><button class="btn-s" onclick="closeOv('ov-pjx-photo')">Fermer</button>
+</div></div>
+<div class="ov" id="ov-pjx-conf"><div class="modal" onclick="event.stopPropagation()">
+  <div class="card-hd" id="pjx-conf-titre">Confirmer</div>
+  <p id="pjx-conf-texte" style="font-size:calc(13.5px*var(--fscale));color:var(--text2);line-height:1.6;margin:12px 0 18px"></p>
+  <button class="btn-p btn-red" id="pjx-conf-ok" onclick="pjxConfOk()">Supprimer</button>
+  <button class="btn-s" style="margin-top:9px" onclick="pjxConfAnnuler()">Annuler</button>
+</div></div>
+
 <!-- MODAL CONFIRMATION SUPPRESSION PROJET -->
 <div class="ov" id="ov-confirm-suppr-projet"><div class="modal" onclick="event.stopPropagation()">
   <div class="card-hd">Supprimer le projet</div>
@@ -4722,17 +4759,17 @@ function auditLog(action,module,ancienneValeur,nouvelleValeur,motif){
   });
   save();
 }
-function appliquerFrais(cpt,frais,libelle,date,tiers){
+function appliquerFrais(cpt,frais,libelle,date,tiers,projet){
   // Ajoute une ligne de frais (627) sur une operation de tresorerie, en plus de l'ecriture principale.
   // Le frais suit la meme decision (epargne/decouvert) que l'operation principale qu'il accompagne :
   // on ne re-demande pas confirmation pour un frais accessoire, mais le plafond de decouvert reste respecte.
-  if(!frais||frais<=0)return;
-  if(!debiterTresorerie(cpt,frais,{allowEpargne:true,allowFondsTiers:true,objet:'Frais - '+libelle}))return;
+  if(!frais||frais<=0)return true;
+  if(!debiterTresorerie(cpt,frais,{allowEpargne:true,allowFondsTiers:true,objet:'Frais - '+libelle}))return false;
   var refFrais=passerEcriture('FR',date||today(),'Frais - '+libelle,[
-    {compte:'627',lib:'Frais operation - '+libelle,sens:'D',montant:frais,tiers:tiers||''},
+    {compte:'627',lib:'Frais operation - '+libelle,sens:'D',montant:frais,tiers:tiers||'',projet:projet||undefined},
     {compte:cptCode(cpt),lib:cpt,sens:'C',montant:frais,tiers:tiers||''}
   ],'');
-  if(!refFrais){annulerDebitApresEchecEcriture(cpt,frais,null);notif('Frais non enregistres - l\'ecriture correspondante a echoue',true);return;}
+  if(!refFrais){annulerDebitApresEchecEcriture(cpt,frais,null);notif('Frais non enregistres - l\'ecriture correspondante a echoue',true);return false;}
   // "Frais Transfert" figure dans COMPTES_TRES comme un compteur cumulatif de tous les frais payes (pas
   // une vraie caisse) : saveTransfert() le maintenait deja pour ses propres frais (627), mais cette
   // fonction universelle - utilisee par Depots/Dettes/Prets/Promesses/Projets/Depenses/... des qu'un frais
@@ -4741,6 +4778,7 @@ function appliquerFrais(cpt,frais,libelle,date,tiers){
   // autre point de passage (verifie : grep sur compte:'627' dans tout le fichier).
   D.comptes['Frais Transfert']=(D.comptes['Frais Transfert']||0)+frais;
   D.transactions.push({type:'debit',compte:cpt,libelle:'Frais - '+libelle,montant:frais,date:date||today(),tiers:tiers||''});
+  return true;
 }
 // V1.0.1.1 : composant unique de frais utilise par TOUTES les operations de tresorerie qui proposent
 // un choix de payeur (Depots, Dettes, Prets - toute operation avec un solde de tiers suivi dans le
@@ -5828,7 +5866,7 @@ function renderJournal(){
 
 // ============ PLAN COMPTABLE ============
 var PLAN_COMPTES_BASE={
-  '10':'Capital personnel','16':'Emprunts','40':'Fournisseurs','401':'Prets personnes',
+  '10':'Capital personnel','601':'Achats et fournitures de projet','602':'Main-d\'oeuvre et prestations de projet','603':'Transport de projet','604':'Location et equipements de projet','605':'Eau, energie et frais courants de projet','606':'Frais administratifs et permis de projet','16':'Emprunts','40':'Fournisseurs','401':'Prets personnes',
   '41':'Clients/Creances','46':'Debiteurs divers','465':'Tontines - ma participation','466':'Tontines gerees - fonds collectes','467':'Depots pour autrui',
   '468':'Creances converties (investissement)',
   '471':'Charges avance','472':'Produits avance','476':'Charges a payer',
@@ -5887,6 +5925,12 @@ var PLAN_COMPTES_ARR_BASE=[
   {code:'67',lib:'Loisirs / Sorties',classe:'Classe 6 - Charges',sig:'trainDeVie'},
   {code:'68',lib:'Religion / Zakat / Aumone',classe:'Classe 6 - Charges',sig:'trainDeVie'},
   {code:'69',lib:'Charges familiales',classe:'Classe 6 - Charges',sig:'trainDeVie'},
+  {code:'601',lib:'Achats et fournitures de projet',classe:'Classe 6 - Charges',sig:'trainDeVie'},
+  {code:'602',lib:'Main-d\'oeuvre et prestations de projet',classe:'Classe 6 - Charges',sig:'trainDeVie'},
+  {code:'603',lib:'Transport de projet',classe:'Classe 6 - Charges',sig:'trainDeVie'},
+  {code:'604',lib:'Location et equipements de projet',classe:'Classe 6 - Charges',sig:'trainDeVie'},
+  {code:'605',lib:'Eau, energie et frais courants de projet',classe:'Classe 6 - Charges',sig:'trainDeVie'},
+  {code:'606',lib:'Frais administratifs et permis de projet',classe:'Classe 6 - Charges',sig:'trainDeVie'},
   {code:'699',lib:'Autres charges',classe:'Classe 6 - Charges',sig:'trainDeVie'},
   {code:'659',lib:'Cadeaux offerts / accordes',classe:'Classe 6 - Charges',sig:'hao'},
   {code:'656',lib:'Dons et abandons de creances accordes',classe:'Classe 6 - Charges',sig:'hao'},
@@ -9564,6 +9608,589 @@ function renderCmp(){
   el.innerHTML=h;
 }
 function ouvrirComparaison(){renderCmp();openOv('ov-cmp');}
+// ============ PROJETS : CATEGORIES PROPRES, ETAPES ET PHOTOS, FOURNISSEURS, CONCLUSION ============
+// Valable pour TOUS les types de projets (construction, voyage, mariage, etudes...). Les donnees vivent dans
+// le projet : p.categories[], p.etapes[], p.fournisseurs[], p.conclusion. Les photos sont dans une base
+// IndexedDB separee "MPP_PHOTOS" (appareil uniquement, chiffrees avec currentDataKey, pas de sync Drive).
+var PJX_DEFAUTS={
+  construction:[['Materiaux','601'],['Main-d\'oeuvre','602'],['Transport','603'],['Engins et location','604'],['Alimentation des ouvriers','60'],['Eau et electricite','605'],['Frais administratifs, permis','606'],['Imprevus','699']],
+  voyage:[['Transport','603'],['Hebergement','604'],['Restauration','60'],['Visa et formalites','606'],['Activites et visites','602'],['Achats et souvenirs','601'],['Imprevus','699']],
+  mariage:[['Salle et location','604'],['Traiteur et boissons','60'],['Tenues et accessoires','601'],['Prestataires (photo, musique)','602'],['Transport','603'],['Frais administratifs','606'],['Imprevus','699']],
+  etudes:[['Frais de scolarite','602'],['Livres et fournitures','601'],['Transport','603'],['Hebergement','604'],['Frais administratifs, inscription','606'],['Imprevus','699']],
+  vehicule:[['Achat et pieces','601'],['Garage et main-d\'oeuvre','602'],['Transport','603'],['Carte grise, assurance','606'],['Imprevus','699']],
+  entreprise:[['Achats et stock','601'],['Prestations et main-d\'oeuvre','602'],['Transport','603'],['Location et equipements','604'],['Frais courants','605'],['Frais administratifs, licences','606'],['Imprevus','699']],
+  general:[['Achats et fournitures','601'],['Prestations et main-d\'oeuvre','602'],['Transport','603'],['Location et equipements','604'],['Frais administratifs','606'],['Imprevus','699']]
+};
+function pjxNature(p){
+  var c=String((p&&(p.categorie||p.type))||'').toLowerCase();
+  if(/maison|terrain|construction|immobilier|chantier/.test(c))return 'construction';
+  if(/voyage|hajj|pelerinage|vacances/.test(c))return 'voyage';
+  if(/mariage|bapteme|ceremonie|fete/.test(c))return 'mariage';
+  if(/etude|formation|scolar/.test(c))return 'etudes';
+  if(/voiture|moto|vehicule/.test(c))return 'vehicule';
+  if(/entreprise|investissement|equipement|commerce/.test(c))return 'entreprise';
+  return 'general';
+}
+// Categories du projet : celles du projet si elles ont ete personnalisees, sinon celles proposees par defaut
+// selon sa nature (non stockees : les anciens projets en beneficient sans migration).
+function projCategories(p){
+  if(p&&p.categories&&p.categories.length)return p.categories;
+  return (PJX_DEFAUTS[pjxNature(p)]||PJX_DEFAUTS.general).map(function(x,i){return {id:'c'+i,nom:x[0],compte:x[1],budget:0};});
+}
+function pjxCatsEditables(p){
+  if(!p.categories||!p.categories.length)p.categories=projCategories(p).map(function(c){return {id:c.id,nom:c.nom,compte:c.compte,budget:c.budget||0};});
+  return p.categories;
+}
+function pjxConsommeCat(p,nom){
+  return (p.operations||[]).filter(function(o){return !o.annule&&o.type==='depense'&&o.categorie===nom;}).reduce(function(a,o){return a+Number(o.montant||0)+Number(o.fraisProjet||0);},0);
+}
+function pjxFraisProjetTotal(ops){return (ops||[]).reduce(function(a,o){return a+(o.annule?0:Number(o.fraisProjet||0));},0);}
+function pjxUid(){return 'x'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);}
+function pjxP(i){return (D.projets||[])[i];}
+var _pjxTab={};
+function pjxSetTab(i,tab){var p=pjxP(i);if(!p)return;_pjxTab[p.code]=tab;_projOpenSet[i]=true;renderProjets();}
+function pjxTabCourant(p){return _pjxTab[p.code]||'ops';}
+
+// ---------- Confirmation (modale, jamais confirm() natif) ----------
+var _pjxConfCb=null;
+function pjxConfirmer(titre,texte,btn,cb){
+  var t=G('pjx-conf-titre'),x=G('pjx-conf-texte'),b=G('pjx-conf-ok');
+  if(t)t.textContent=titre;if(x)x.textContent=texte;if(b)b.textContent=btn||'Supprimer';
+  _pjxConfCb=cb;openOv('ov-pjx-conf');
+}
+function pjxConfOk(){var cb=_pjxConfCb;_pjxConfCb=null;closeOv('ov-pjx-conf');if(cb)cb();}
+function pjxConfAnnuler(){_pjxConfCb=null;closeOv('ov-pjx-conf');}
+
+// ---------- Stockage des photos (IndexedDB MPP_PHOTOS, chiffre AES-GCM) ----------
+var PJX_DB='MPP_PHOTOS',PJX_STORE='photos',_pjxUrls={};
+function pjxDb(){
+  return new Promise(function(res,rej){
+    if(!window.indexedDB){rej(new Error('IndexedDB indisponible'));return;}
+    var r=indexedDB.open(PJX_DB,1);
+    r.onupgradeneeded=function(){r.result.createObjectStore(PJX_STORE,{keyPath:'id'});};
+    r.onsuccess=function(){res(r.result);};
+    r.onerror=function(){rej(r.error);};
+  });
+}
+function pjxTx(mode,fn){
+  return pjxDb().then(function(db){return new Promise(function(res,rej){
+    var tx=db.transaction(PJX_STORE,mode),st=tx.objectStore(PJX_STORE),rq=fn(st);
+    tx.oncomplete=function(){res(rq?rq.result:undefined);};
+    tx.onerror=function(){rej(tx.error);};tx.onabort=function(){rej(tx.error);};
+  });});
+}
+function pjxRedimensionner(file){
+  return new Promise(function(res,rej){
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      var s=Math.min(1,1280/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*s)),h=Math.max(1,Math.round(img.height*s));
+      var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      c.toBlob(function(b){
+        if(!b){rej(new Error('Compression impossible'));return;}
+        b.arrayBuffer().then(function(ab){res({bytes:new Uint8Array(ab),w:w,h:h});});
+      },'image/jpeg',0.82);
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('Image illisible'));};
+    img.src=url;
+  });
+}
+function pjxPhotoAjouter(projetCode,file){
+  if(!currentDataKey)return Promise.reject(new Error('Session verrouillee'));
+  return pjxRedimensionner(file).then(function(r){
+    return aesEncrypt(currentDataKey,r.bytes).then(function(enc){
+      var id='ph'+pjxUid();
+      return pjxTx('readwrite',function(st){return st.put({id:id,projet:projetCode,iv:enc.iv,data:enc.data,w:r.w,h:r.h,date:today()});}).then(function(){return id;});
+    });
+  });
+}
+function pjxPhotoOctets(id){
+  return pjxTx('readonly',function(st){return st.get(id);}).then(function(rec){
+    if(!rec)throw new Error('Photo absente de cet appareil');
+    return aesDecrypt(currentDataKey,rec.iv,rec.data).then(function(bytes){return {bytes:bytes,w:rec.w,h:rec.h};});
+  });
+}
+function pjxPhotoUrl(id){
+  if(_pjxUrls[id])return Promise.resolve(_pjxUrls[id]);
+  return pjxPhotoOctets(id).then(function(r){var u=URL.createObjectURL(new Blob([r.bytes],{type:'image/jpeg'}));_pjxUrls[id]=u;return u;});
+}
+function pjxPhotoSupprimer(id){
+  if(_pjxUrls[id]){try{URL.revokeObjectURL(_pjxUrls[id]);}catch(e){}delete _pjxUrls[id];}
+  return pjxTx('readwrite',function(st){return st.delete(id);}).catch(function(){});
+}
+function pjxPurgerProjet(p){
+  (p.etapes||[]).forEach(function(e){(e.photos||[]).forEach(function(id){pjxPhotoSupprimer(id);});});
+}
+function pjxHydrate(){
+  document.querySelectorAll('img[data-pjx-pid]').forEach(function(img){
+    var id=img.getAttribute('data-pjx-pid');
+    pjxPhotoUrl(id).then(function(u){img.src=u;}).catch(function(){img.style.opacity='.35';img.alt='Photo sur un autre appareil';});
+  });
+}
+
+// ---------- Categories du projet ----------
+var _pjxCatCtx={i:-1,ci:-1};
+function pjxOuvrirCat(i,ci){
+  var p=pjxP(i);if(!p)return;
+  _pjxCatCtx={i:i,ci:ci};
+  var cats=projCategories(p),c=ci>=0?cats[ci]:null;
+  var sel=G('pjx-cat-compte');
+  if(sel)sel.innerHTML=PLAN_COMPTES_ARR.filter(function(x){return x.code.charAt(0)==='6'&&x.code!=='627';}).map(function(x){return '<option value="'+escHtml(x.code)+'">'+escHtml(x.code)+' - '+escHtml(x.lib)+'</option>';}).join('');
+  G('pjx-cat-titre').textContent=c?'Modifier la categorie':'Nouvelle categorie';
+  G('pjx-cat-nom').value=c?c.nom:'';
+  if(sel)sel.value=c?c.compte:'601';
+  G('pjx-cat-budget').value=c&&c.budget?c.budget:'';
+  openOv('ov-pjx-cat');
+}
+function pjxSaveCat(){
+  var p=pjxP(_pjxCatCtx.i);if(!p)return;
+  var nom=((G('pjx-cat-nom')||{}).value||'').replace(/\|/g,' ').trim();
+  var compte=(G('pjx-cat-compte')||{}).value||'699';
+  var budget=Math.max(0,Number((G('pjx-cat-budget')||{}).value||0));
+  if(!nom){notif('Nom de categorie obligatoire',true);return;}
+  var cats=pjxCatsEditables(p);
+  var dup=cats.some(function(c,ix){return ix!==_pjxCatCtx.ci&&c.nom.toLowerCase()===nom.toLowerCase();});
+  if(dup){notif('Cette categorie existe deja',true);return;}
+  if(_pjxCatCtx.ci>=0&&cats[_pjxCatCtx.ci]){var c=cats[_pjxCatCtx.ci];c.nom=nom;c.compte=compte;c.budget=budget;}
+  else cats.push({id:pjxUid(),nom:nom,compte:compte,budget:budget});
+  save();closeOv('ov-pjx-cat');notif('Categorie enregistree');
+  try{renderAll();}catch(e){}
+}
+function pjxSupprCat(i,ci){
+  var p=pjxP(i);if(!p)return;
+  var c=projCategories(p)[ci];if(!c)return;
+  pjxConfirmer('Supprimer la categorie','La categorie "'+c.nom+'" ne sera plus proposee pour ce projet. Les depenses deja enregistrees gardent leur categorie.','Supprimer',function(){
+    var cats=pjxCatsEditables(p);cats.splice(ci,1);save();
+    try{renderAll();}catch(e){}
+  });
+}
+function pjxCatsHtml(p,i){
+  var cats=projCategories(p);
+  var h='<div class="card-hd" style="padding-left:0;display:flex;justify-content:space-between;align-items:center"><span>Categories de depense</span><div class="bdg bb" onclick="pjxOuvrirCat('+i+',-1)">+ Ajouter</div></div>';
+  var tot=0;
+  h+=cats.map(function(c,ci){
+    var cons=pjxConsommeCat(p,c.nom);tot+=Number(c.budget||0);
+    var pct=c.budget>0?Math.min(100,Math.round(cons/c.budget*100)):0;
+    var coul=c.budget>0&&cons>c.budget?'var(--red)':'var(--green)';
+    return '<div class="pd" style="border-left-color:var(--gold2)"><div class="pd-row"><div><div style="font-weight:600;font-size:calc(13px*var(--fscale))">'+escHtml(c.nom)+'</div>'+
+      '<div class="pd-sub">Compte '+escHtml(c.compte)+(PLAN_COMPTES[c.compte]?' - '+escHtml(PLAN_COMPTES[c.compte]):'')+'</div></div>'+
+      '<div class="pd-amt" style="color:'+coul+'">'+fmt(cons)+(c.budget>0?' / '+fmt(c.budget):'')+' F</div></div>'+
+      (c.budget>0?'<div class="pb" style="margin:6px 0"><div class="pf" style="width:'+pct+'%"></div></div>':'')+
+      '<div class="pd-actions"><div class="bdg bb" onclick="pjxOuvrirCat('+i+','+ci+')">Modifier</div><div class="bdg br" onclick="pjxSupprCat('+i+','+ci+')">Supprimer</div></div></div>';
+  }).join('');
+  if(tot>0&&p.objectif>0&&tot!==Number(p.objectif))h+='<div style="font-size:calc(11px*var(--fscale));color:var(--text2);margin:4px 0 10px">Budgets par categorie : '+fmt(tot)+' F sur '+fmt(p.objectif)+' F de budget prevu.</div>';
+  return h;
+}
+// Options de categorie pour le formulaire de depense du projet (valeur "compte|nom")
+function pjxOptionsCatDepense(p){
+  var cats=projCategories(p);
+  var h='<optgroup label="Categories du projet">'+cats.map(function(c){return '<option value="'+escHtml(c.compte)+'|'+escHtml(c.nom)+'">'+escHtml(c.nom)+' ('+escHtml(c.compte)+')</option>';}).join('')+'</optgroup>';
+  h+='<optgroup label="Autres comptes de charge">'+PLAN_COMPTES_ARR.filter(function(c){return c.code.charAt(0)==='6'&&c.code!=='627';}).map(function(c){return '<option value="'+escHtml(c.code)+'|'+escHtml(c.lib)+'">'+escHtml(c.code)+' - '+escHtml(c.lib)+'</option>';}).join('')+'</optgroup>';
+  return h;
+}
+// Qui supporte les frais de transfert ?
+function pjxMajFraisPayeur(t,show){
+  var sel=G('popr-frais-payeur');if(!sel)return;
+  var mode=t==='depense'?'dep':'tiers';
+  if(sel.getAttribute('data-mode')!==mode){
+    sel.setAttribute('data-mode',mode);
+    if(mode==='dep'){
+      sel.innerHTML='<option value="projet">Le projet (compte dans le budget)</option><option value="moi">Moi (hors budget du projet)</option><option value="fournisseur">Le fournisseur (deduit de ce qu\'il recoit)</option><option value="mo">La main-d\'oeuvre (deduit de ce qu\'elle recoit)</option>';
+      sel.value='projet';
+    } else {
+      sel.innerHTML='<option value="moi">Moi</option><option value="tiers">Le tiers</option>';
+      sel.value='moi';
+    }
+  }
+  show('popr-row-frais-payeur',['depense','pret_obtenu','remboursement'].indexOf(t)>-1);
+}
+
+// ---------- Etapes et photos ----------
+var PJX_STATUTS={todo:'A faire',in_progress:'En cours',done:'Termine',blocked:'Bloque'};
+function pjxAvancementGlobal(p){
+  var e=p.etapes||[];if(!e.length)return 0;
+  return Math.round(e.reduce(function(a,x){return a+Number(x.avancement||0);},0)/e.length);
+}
+var _pjxEtCtx={i:-1,id:''};
+function pjxOuvrirEtape(i,id){
+  var p=pjxP(i);if(!p)return;
+  _pjxEtCtx={i:i,id:id||''};
+  var e=id?(p.etapes||[]).find(function(x){return x.id===id;}):null;
+  G('pjx-et-titre').textContent=e?'Modifier l\'etape':'Nouvelle etape';
+  G('pjx-et-nom').value=e?e.nom:'';
+  G('pjx-et-statut').value=e?e.statut:'todo';
+  G('pjx-et-av').value=e?e.avancement:0;
+  G('pjx-et-debut').value=e?(e.debut||''):'';
+  G('pjx-et-fin').value=e?(e.fin||''):'';
+  G('pjx-et-obs').value=e?(e.obs||''):'';
+  G('pjx-et-files').value='';
+  openOv('ov-pjx-etape');
+}
+function pjxStatutChange(){
+  var s=(G('pjx-et-statut')||{}).value,a=G('pjx-et-av');
+  if(!a)return;
+  if(s==='done')a.value=100;else if(s==='todo')a.value=0;
+}
+function pjxSaveEtape(){
+  var p=pjxP(_pjxEtCtx.i);if(!p)return;
+  var nom=((G('pjx-et-nom')||{}).value||'').trim();
+  if(!nom){notif('Nom de l\'etape obligatoire',true);return;}
+  var av=Math.max(0,Math.min(100,Math.round(Number((G('pjx-et-av')||{}).value||0))));
+  var st=(G('pjx-et-statut')||{}).value||'todo';
+  if(st==='done')av=100;
+  p.etapes=p.etapes||[];
+  var e=_pjxEtCtx.id?p.etapes.find(function(x){return x.id===_pjxEtCtx.id;}):null;
+  if(!e){e={id:pjxUid(),photos:[]};p.etapes.push(e);}
+  e.nom=nom;e.statut=st;e.avancement=av;e.debut=(G('pjx-et-debut')||{}).value||'';e.fin=(G('pjx-et-fin')||{}).value||'';e.obs=((G('pjx-et-obs')||{}).value||'').trim();
+  var files=Array.prototype.slice.call((G('pjx-et-files')||{}).files||[]);
+  var proj=p;
+  function fin(){save();closeOv('ov-pjx-etape');notif('Etape enregistree');try{renderAll();}catch(x){}}
+  if(!files.length){fin();return;}
+  pjxAjouterFichiers(proj,e,files).then(fin);
+}
+function pjxAjouterFichiers(p,e,files){
+  var ok=0,ko=0;
+  return files.reduce(function(chain,f){
+    return chain.then(function(){
+      return pjxPhotoAjouter(p.code,f).then(function(id){e.photos=e.photos||[];e.photos.push(id);ok++;}).catch(function(err){ko++;console.warn('photo:',err);});
+    });
+  },Promise.resolve()).then(function(){
+    if(ko)notif(ko+' photo(s) non ajoutee(s)'+(ok?' - '+ok+' ajoutee(s)':''),true);
+    else if(ok)notif(ok+' photo(s) ajoutee(s)');
+  });
+}
+function pjxAjouterPhotos(i,id){
+  _pjxEtCtx={i:i,id:id};
+  var f=G('pjx-file-input');if(f){f.value='';f.click();}
+}
+function pjxFichiersChoisis(){
+  var f=G('pjx-file-input');if(!f||!f.files||!f.files.length)return;
+  var p=pjxP(_pjxEtCtx.i);if(!p)return;
+  var e=(p.etapes||[]).find(function(x){return x.id===_pjxEtCtx.id;});if(!e)return;
+  var files=Array.prototype.slice.call(f.files);
+  pjxAjouterFichiers(p,e,files).then(function(){save();try{renderAll();}catch(x){}});
+}
+function pjxSupprEtape(i,id){
+  var p=pjxP(i);if(!p)return;
+  var e=(p.etapes||[]).find(function(x){return x.id===id;});if(!e)return;
+  var n=(e.photos||[]).length;
+  pjxConfirmer('Supprimer cette etape ?','Etape "'+e.nom+'"'+(n?' : les '+n+' photo(s) seront supprimees de cet appareil.':'.')+' Cette action est definitive. Les depenses et le budget du projet ne changent pas.','Supprimer',function(){
+    (e.photos||[]).forEach(function(pid){pjxPhotoSupprimer(pid);});
+    p.etapes=p.etapes.filter(function(x){return x.id!==id;});
+    save();try{renderAll();}catch(x){}
+  });
+}
+var _pjxPhCtx={i:-1,id:'',pid:''};
+function pjxVoirPhoto(i,id,pid){
+  _pjxPhCtx={i:i,id:id,pid:pid};
+  var img=G('pjx-ph-img');if(img){img.removeAttribute('src');}
+  pjxPhotoUrl(pid).then(function(u){if(img)img.src=u;}).catch(function(){notif('Photo absente de cet appareil',true);});
+  openOv('ov-pjx-photo');
+}
+function pjxSupprPhoto(){
+  var c=_pjxPhCtx,p=pjxP(c.i);if(!p)return;
+  var e=(p.etapes||[]).find(function(x){return x.id===c.id;});if(!e)return;
+  pjxConfirmer('Supprimer cette photo ?','La photo sera supprimee de cet appareil. Cette action est definitive.','Supprimer',function(){
+    e.photos=(e.photos||[]).filter(function(x){return x!==c.pid;});
+    pjxPhotoSupprimer(c.pid);save();closeOv('ov-pjx-photo');
+    try{renderAll();}catch(x){}
+  });
+}
+// Export ZIP (stockage sans compression) de toutes les photos du projet
+var _pjxCrcT=null;
+function pjxCrc32(b){
+  if(!_pjxCrcT){_pjxCrcT=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?(0xEDB88320^(c>>>1)):(c>>>1);_pjxCrcT[n]=c>>>0;}}
+  var crc=0xFFFFFFFF;for(var i=0;i<b.length;i++)crc=_pjxCrcT[(crc^b[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function pjxZip(files){
+  var enc=new TextEncoder(),parts=[],central=[],off=0;
+  function u16(v){return [v&255,(v>>>8)&255];}
+  function u32(v){return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];}
+  files.forEach(function(f){
+    var name=enc.encode(f.nom),crc=pjxCrc32(f.bytes),sz=f.bytes.length;
+    var lh=new Uint8Array([0x50,0x4b,3,4].concat(u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(sz),u32(sz),u16(name.length),u16(0)));
+    parts.push(lh,name,f.bytes);
+    central.push(new Uint8Array([0x50,0x4b,1,2].concat(u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(sz),u32(sz),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off))),name);
+    off+=lh.length+name.length+sz;
+  });
+  var csz=0;central.forEach(function(c){parts.push(c);csz+=c.length;});
+  parts.push(new Uint8Array([0x50,0x4b,5,6].concat(u16(0),u16(0),u16(files.length),u16(files.length),u32(csz),u32(off),u16(0))));
+  return new Blob(parts,{type:'application/zip'});
+}
+function pjxExporterZip(i){
+  var p=pjxP(i);if(!p)return;
+  var liste=[];
+  (p.etapes||[]).forEach(function(e,ei){(e.photos||[]).forEach(function(pid,k){liste.push({e:e,ei:ei,k:k,pid:pid});});});
+  if(!liste.length){notif('Aucune photo a exporter',true);return;}
+  var out=[],manque=0;
+  liste.reduce(function(ch,x){
+    return ch.then(function(){return pjxPhotoOctets(x.pid).then(function(r){
+      var dossier=String(x.ei+1).padStart(2,'0')+'-'+String(x.e.nom).replace(/[^a-zA-Z0-9]+/g,'_').slice(0,30);
+      out.push({nom:dossier+'/photo-'+(x.k+1)+'.jpg',bytes:r.bytes});
+    }).catch(function(){manque++;});});
+  },Promise.resolve()).then(function(){
+    if(!out.length){notif('Photos absentes de cet appareil',true);return;}
+    var a=document.createElement('a');a.href=URL.createObjectURL(pjxZip(out));
+    a.download='Photos_'+(p.code||'projet')+'_'+today()+'.zip';a.click();
+    notif(out.length+' photo(s) exportee(s)'+(manque?' ('+manque+' absente(s))':''));
+  });
+}
+function pjxEtapesHtml(p,i){
+  var et=p.etapes||[],glob=pjxAvancementGlobal(p),nbDone=et.filter(function(e){return e.statut==='done';}).length;
+  var h='<div style="background:var(--card2,rgba(255,255,255,.04));border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px">'+
+    '<div style="display:flex;justify-content:space-between;font-size:calc(13px*var(--fscale))"><span style="color:var(--text2)">Avancement global estime</span><b>'+glob+' %</b></div>'+
+    '<div class="pb" style="margin:6px 0"><div class="pf pfg" style="width:'+glob+'%"></div></div>'+
+    '<div style="font-size:calc(11px*var(--fscale));color:var(--text2)">'+nbDone+' etape(s) terminee(s) sur '+et.length+'</div></div>'+
+    '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap"><div class="bdg bo" onclick="pjxOuvrirEtape('+i+',\'\')">+ Ajouter une etape</div><div class="bdg bs" onclick="pjxExporterZip('+i+')">Photos en ZIP</div></div>';
+  if(!et.length)h+='<div class="pj-tl-empty">Aucune etape</div>';
+  h+=et.map(function(e){
+    var coul=e.statut==='done'?'var(--green)':e.statut==='in_progress'?'var(--gold2)':e.statut==='blocked'?'var(--red)':'var(--text2)';
+    var dates=(e.debut?fmtD(e.debut):'')+(e.fin?(' -> '+fmtD(e.fin)):(e.debut?' (en cours)':''));
+    var ph=(e.photos||[]).map(function(pid){return '<img data-pjx-pid="'+pid+'" alt="Photo" onclick="pjxVoirPhoto('+i+',\''+e.id+'\',\''+pid+'\')" style="width:30%;max-width:110px;height:72px;object-fit:cover;border-radius:8px;background:var(--border);cursor:pointer">';}).join('');
+    return '<div class="pd" style="border-left-color:'+coul+'"><div class="pd-row"><div style="font-weight:600;font-size:calc(14px*var(--fscale))">'+escHtml(e.nom)+'</div>'+
+      '<span class="bdg" style="background:transparent;border:1px solid '+coul+';color:'+coul+'">'+PJX_STATUTS[e.statut]+' - '+Number(e.avancement||0)+' %</span></div>'+
+      (dates?'<div class="pd-sub">'+dates+'</div>':'')+
+      (e.obs?'<div style="font-size:calc(12.5px*var(--fscale));margin:6px 0">'+escHtml(e.obs)+'</div>':'')+
+      (ph?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+ph+'</div>':'')+
+      '<div class="pd-actions"><div class="bdg bb" onclick="pjxAjouterPhotos('+i+',\''+e.id+'\')">+ Photo</div><div class="bdg bb" onclick="pjxOuvrirEtape('+i+',\''+e.id+'\')">Modifier</div><div class="bdg br" onclick="pjxSupprEtape('+i+',\''+e.id+'\')">Supprimer</div></div></div>';
+  }).join('');
+  h+='<div style="font-size:calc(11px*var(--fscale));color:var(--text2);margin-top:8px;line-height:1.5">Les photos sont reduites, chiffrees et gardees sur cet appareil uniquement (pas de synchronisation Drive). Elles servent au rapport PDF et a l\'export ZIP.</div>';
+  return h;
+}
+
+// ---------- Fournisseurs et intervenants ----------
+var _pjxFoCtx={i:-1,id:''};
+function pjxOuvrirFourn(i,id){
+  var p=pjxP(i);if(!p)return;
+  _pjxFoCtx={i:i,id:id||''};
+  var f=id?(p.fournisseurs||[]).find(function(x){return x.id===id;}):null;
+  var sel=G('pjx-fo-tiers');
+  if(sel)sel.innerHTML='<option value="">Choisir un tiers</option>'+(D.tiers||[]).map(function(t){return '<option value="'+escHtml(t.code)+'">'+escHtml(t.nom)+'</option>';}).join('');
+  G('pjx-fo-titre').textContent=f?'Modifier le fournisseur':'Nouveau fournisseur ou intervenant';
+  if(sel)sel.value=f?f.tiers:'';
+  G('pjx-fo-spec').value=f?(f.specialite||''):'';
+  G('pjx-fo-tel').value=f?(f.tel||''):'';
+  G('pjx-fo-note').textContent=(D.tiers||[]).length?'':'Aucun tiers : creez d\'abord le fournisseur dans les Tiers.';
+  openOv('ov-pjx-fourn');
+}
+function pjxSaveFourn(){
+  var p=pjxP(_pjxFoCtx.i);if(!p)return;
+  var code=(G('pjx-fo-tiers')||{}).value||'';
+  if(!code){notif('Choisissez un tiers (fournisseur)',true);return;}
+  p.fournisseurs=p.fournisseurs||[];
+  var dup=p.fournisseurs.some(function(f){return f.tiers===code&&f.id!==_pjxFoCtx.id;});
+  if(dup){notif('Ce fournisseur est deja dans la liste',true);return;}
+  var f=_pjxFoCtx.id?p.fournisseurs.find(function(x){return x.id===_pjxFoCtx.id;}):null;
+  if(!f){f={id:pjxUid()};p.fournisseurs.push(f);}
+  f.tiers=code;f.specialite=((G('pjx-fo-spec')||{}).value||'').trim();f.tel=((G('pjx-fo-tel')||{}).value||'').trim();
+  save();closeOv('ov-pjx-fourn');notif('Fournisseur enregistre');
+  try{renderAll();}catch(e){}
+}
+function pjxSupprFourn(i,id){
+  var p=pjxP(i);if(!p)return;
+  var f=(p.fournisseurs||[]).find(function(x){return x.id===id;});if(!f)return;
+  pjxConfirmer('Retirer ce fournisseur ?','Il sera retire de la liste du projet. Le tiers et les depenses deja payees ne changent pas.','Retirer',function(){
+    p.fournisseurs=p.fournisseurs.filter(function(x){return x.id!==id;});save();
+    try{renderAll();}catch(e){}
+  });
+}
+function pjxNomTiers(code){var t=(D.tiers||[]).find(function(x){return x.code===code;});return t?t.nom:code;}
+function pjxTotalFourn(p,code){
+  return (p.operations||[]).filter(function(o){return !o.annule&&o.type==='depense'&&o.tiers===code;}).reduce(function(a,o){return a+Number(o.montant||0);},0);
+}
+function pjxFournHtml(p,i){
+  var fo=p.fournisseurs||[],tot=0;
+  var h='<div style="margin-bottom:10px"><div class="bdg bo" onclick="pjxOuvrirFourn('+i+',\'\')">+ Ajouter un fournisseur ou intervenant</div></div>';
+  if(!fo.length)h+='<div class="pj-tl-empty">Aucun fournisseur</div>';
+  h+=fo.map(function(f){
+    var t=pjxTotalFourn(p,f.tiers);tot+=t;
+    return '<div class="pd" style="border-left-color:var(--gold2)"><div class="pd-row"><div><div style="font-weight:600;font-size:calc(14px*var(--fscale))">'+escHtml(pjxNomTiers(f.tiers))+'</div>'+
+      '<div class="pd-sub">'+escHtml(f.specialite||'')+(f.tel?' &middot; '+escHtml(f.tel):'')+'</div></div><div class="pd-amt">'+fmt(t)+' F</div></div>'+
+      '<div class="pd-actions"><div class="bdg bb" onclick="pjxOuvrirFourn('+i+',\''+f.id+'\')">Modifier</div><div class="bdg br" onclick="pjxSupprFourn('+i+',\''+f.id+'\')">Retirer</div></div></div>';
+  }).join('');
+  h+='<div style="display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--border);padding-top:8px;margin-top:8px"><span style="font-size:calc(13px*var(--fscale));color:var(--text2)">Total paye aux fournisseurs</span><b style="font-size:calc(17px*var(--fscale));color:var(--gold2)">'+fmt(tot)+' F</b></div>'+
+    '<div style="font-size:calc(11px*var(--fscale));color:var(--text2);margin-top:8px;line-height:1.5">Chaque fournisseur est un tiers de MPP. Son total est calcule a partir des depenses du projet saisies avec ce tiers.</div>';
+  return h;
+}
+
+// ---------- Conclusion ----------
+function pjxConc(p){
+  var c=p.conclusion||{};
+  var s=c.sections||{};
+  return {texte:c.texte||'',responsable:c.responsable||'',proprietaire:c.proprietaire||'',
+    sections:{finances:s.finances!==false,avancement:s.avancement!==false,fournisseurs:s.fournisseurs!==false,frais:s.frais!==false}};
+}
+function pjxConclusionHtml(p,i){
+  var c=pjxConc(p);
+  function cb(k,lib){return '<label style="display:flex;align-items:center;gap:10px;min-height:40px;font-size:calc(13px*var(--fscale));cursor:pointer"><input type="checkbox" id="pjx-co-'+k+'" '+(c.sections[k]?'checked':'')+' style="width:20px;height:20px"> '+lib+'</label>';}
+  return '<div class="fg"><label class="fl">Observations et conclusion</label><textarea class="fc" id="pjx-co-texte" rows="5" placeholder="Travaux realises, difficultes, recommandations...">'+escHtml(c.texte)+'</textarea></div>'+
+    '<div class="fr"><div class="fg"><label class="fl">Responsable du projet</label><input class="fc" type="text" id="pjx-co-resp" value="'+escHtml(c.responsable)+'"></div>'+
+    '<div class="fg"><label class="fl">Proprietaire du projet</label><input class="fc" type="text" id="pjx-co-prop" value="'+escHtml(c.proprietaire)+'"></div></div>'+
+    '<div class="fl" style="margin:6px 0 2px">Contenu du rapport PDF</div>'+
+    cb('finances','Synthese financiere et depenses par categorie')+cb('avancement','Avancement et photos des etapes')+cb('fournisseurs','Fournisseurs et intervenants')+cb('frais','Frais de transfert, par qui')+
+    '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><div class="bdg bb" onclick="pjxSaveConclusion('+i+')">Enregistrer la conclusion</div><div class="bdg bs" onclick="pjxSaveConclusion('+i+',true)">Generer le rapport PDF</div></div>'+
+    '<div style="font-size:calc(11px*var(--fscale));color:var(--text2);margin-top:8px;line-height:1.5">Le PDF est fait pour etre envoye : le destinataire n\'a pas besoin de l\'application.</div>';
+}
+function pjxSaveConclusion(i,pdf){
+  var p=pjxP(i);if(!p)return;
+  function v(id){var e=G(id);return e?e.value:'';}
+  function ck(id){var e=G(id);return !e||e.checked;}
+  p.conclusion={texte:v('pjx-co-texte').trim(),responsable:v('pjx-co-resp').trim(),proprietaire:v('pjx-co-prop').trim(),
+    sections:{finances:ck('pjx-co-finances'),avancement:ck('pjx-co-avancement'),fournisseurs:ck('pjx-co-fournisseurs'),frais:ck('pjx-co-frais')}};
+  save();
+  if(pdf){telechargerRapportProjet(i);return;}
+  notif('Conclusion enregistree');
+}
+
+// ---------- Onglets dans la carte projet ----------
+function pjxOngletsBar(p,i){
+  var tab=pjxTabCourant(p);
+  var L=[['ops','Operations'],['etapes','Etapes et photos'],['fourn','Fournisseurs'],['concl','Conclusion']];
+  return '<div class="chips" style="margin-bottom:10px">'+L.map(function(x){return '<div class="chip'+(tab===x[0]?' on':'')+'" onclick="pjxSetTab('+i+',\''+x[0]+'\')">'+x[1]+'</div>';}).join('')+'</div>';
+}
+function pjxPanneauHtml(p,i){
+  var tab=pjxTabCourant(p);
+  if(tab==='etapes')return pjxEtapesHtml(p,i);
+  if(tab==='fourn')return pjxFournHtml(p,i);
+  if(tab==='concl')return pjxConclusionHtml(p,i);
+  return '';
+}
+
+// ---------- Rapport PDF : sections supplementaires ----------
+function pjxChargerPhotosPdf(p){
+  var cache={},ids=[];
+  (p.etapes||[]).forEach(function(e){(e.photos||[]).forEach(function(id){ids.push(id);});});
+  return ids.reduce(function(ch,id){
+    return ch.then(function(){return pjxPhotoOctets(id).then(function(r){cache[id]={url:'data:image/jpeg;base64,'+b64FromBytes(r.bytes),w:r.w,h:r.h};}).catch(function(){});});
+  },Promise.resolve()).then(function(){return cache;});
+}
+function pjxFondsRecus(p){
+  return (p.operations||[]).filter(function(o){return !o.annule&&['don_recu','recette','participation','pret_obtenu','epargne','solde_initial'].indexOf(o.type)>-1;}).reduce(function(a,o){return a+Number(o.montant||0);},0);
+}
+function pjxFraisParQui(p){
+  var r={projet:0,moi:0,fournisseur:0,mo:0};
+  (p.operations||[]).forEach(function(o){
+    if(o.annule||o.type!=='depense'||!(o.frais>0)||!o.fraisPayeur)return;
+    if(r[o.fraisPayeur]!==undefined)r[o.fraisPayeur]+=Number(o.frais);
+  });
+  return r;
+}
+function pjxPdfTitre(doc,y,txt){
+  var pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight();
+  if(y>pageH-45){doc.addPage();dessinerEnTetePdf(doc,null,today().slice(0,4));y=PDF_HEADER_CONTENU_Y;}
+  doc.setFont(pdfFontFamille(),'bold');doc.setFontSize((10)*pdfEchelle());doc.setTextColor(10,22,40);
+  doc.text(txt,15,y);
+  doc.setDrawColor(212,160,23);doc.setLineWidth(0.3);doc.line(15,y+1.8,pageW-15,y+1.8);
+  doc.setTextColor(0);
+  return y+6;
+}
+function pjxPdfTable(doc,y,head,body,colStyles){
+  doc.autoTable({startY:y,head:[head],body:body,styles:{fontSize:8,cellPadding:1.5},headStyles:{fillColor:[10,22,40],textColor:255},
+    columnStyles:colStyles||{},margin:{left:15,right:15,top:PDF_HEADER_CONTENU_Y},didDrawPage:function(){dessinerEnTetePdf(doc,null,today().slice(0,4));}});
+  return doc.lastAutoTable.finalY+6;
+}
+function pjxPdfExtras(doc,p,y,cache){
+  var pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight();
+  var c=pjxConc(p),r=recalcProjet(p),S=c.sections;
+  function texte(t,x,yy,w){
+    doc.setFont(pdfFontFamille(),'normal');doc.setFontSize((9)*pdfEchelle());doc.setTextColor(40);
+    var lignes=doc.splitTextToSize(pdfSafeText(t),w);
+    lignes.forEach(function(l){
+      if(yy>pageH-20){doc.addPage();dessinerEnTetePdf(doc,null,today().slice(0,4));yy=PDF_HEADER_CONTENU_Y;}
+      doc.text(l,x,yy);yy+=4.6;
+    });
+    doc.setTextColor(0);return yy;
+  }
+  if(S.finances){
+    var fonds=pjxFondsRecus(p);
+    y=pjxPdfTitre(doc,y,'Synthese financiere');
+    y=pjxPdfTable(doc,y,['Element','Montant'],[
+      ['Fonds recus (dons, recettes, participations, epargne affectee)',fmtPdf(fonds)],
+      ['Depenses (budget consomme)',fmtPdf(r.budgetConsomme)],
+      ['Solde disponible',fmtPdf(fonds-r.budgetConsomme)],
+      ['Budget prevu',fmtPdf(r.budgetPrevu)],
+      ['Budget consomme',(r.budgetPrevu>0?r.tauxRealisation+' %':'-')]
+    ],{1:{halign:'right'}});
+    var cats=projCategories(p),vus={},lignes=[],totalCat=0;
+    cats.forEach(function(ct){
+      var cons=pjxConsommeCat(p,ct.nom);vus[ct.nom]=1;
+      if(cons>0||ct.budget>0){lignes.push([ct.nom,ct.budget>0?fmtPdf(ct.budget):'-',fmtPdf(cons),0]);totalCat+=cons;}
+    });
+    var autres={};
+    (p.operations||[]).forEach(function(o){if(!o.annule&&o.type==='depense'&&!vus[o.categorie||'Autres']){var k=o.categorie||'Autres';autres[k]=(autres[k]||0)+Number(o.montant||0)+Number(o.fraisProjet||0);}});
+    Object.keys(autres).forEach(function(k){lignes.push([k,'-',fmtPdf(autres[k]),0]);totalCat+=autres[k];});
+    if(lignes.length){
+      lignes.forEach(function(l){var v=Number(String(l[2]).replace(/[^0-9]/g,''))||0;l[3]=totalCat>0?Math.round(v/totalCat*100)+' %':'';});
+      y=pjxPdfTitre(doc,y,'Depenses par categorie');
+      y=pjxPdfTable(doc,y,['Categorie','Budget prevu','Depense','Part'],lignes,{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'}});
+    }
+  }
+  if(S.frais){
+    var fr=pjxFraisParQui(p),tf=fr.projet+fr.moi+fr.fournisseur+fr.mo;
+    if(tf>0){
+      y=pjxPdfTitre(doc,y,'Frais de transfert, par qui');
+      var rows=[];
+      if(fr.projet)rows.push(['Le projet (compris dans le budget consomme)',fmtPdf(fr.projet)]);
+      if(fr.moi)rows.push(['Le responsable du projet (hors budget)',fmtPdf(fr.moi)]);
+      if(fr.fournisseur)rows.push(['Les fournisseurs (deduits de ce qu\'ils recoivent)',fmtPdf(fr.fournisseur)]);
+      if(fr.mo)rows.push(['La main-d\'oeuvre (deduits de ce qu\'elle recoit)',fmtPdf(fr.mo)]);
+      y=pjxPdfTable(doc,y,['Supportes par','Montant'],rows,{1:{halign:'right'}});
+    }
+  }
+  if(S.avancement&&(p.etapes||[]).length){
+    y=pjxPdfTitre(doc,y,'Avancement des travaux');
+    var nbDone=p.etapes.filter(function(e){return e.statut==='done';}).length;
+    y=texte(nbDone+' etape(s) terminee(s) sur '+p.etapes.length+' - avancement global estime : '+pjxAvancementGlobal(p)+' %',15,y,pageW-30)+1;
+    p.etapes.forEach(function(e){
+      if(y>pageH-40){doc.addPage();dessinerEnTetePdf(doc,null,today().slice(0,4));y=PDF_HEADER_CONTENU_Y;}
+      doc.setFont(pdfFontFamille(),'bold');doc.setFontSize((9.5)*pdfEchelle());doc.setTextColor(10,22,40);
+      doc.text(e.nom,15,y);
+      doc.setFont(pdfFontFamille(),'normal');doc.setTextColor(90);
+      doc.text(PJX_STATUTS[e.statut]+' - '+Number(e.avancement||0)+' %',pageW-15,y,{align:'right'});y+=4.6;
+      var dates=(e.debut?fmtD(e.debut):'')+(e.fin?(' -> '+fmtD(e.fin)):(e.debut?' (en cours)':''));
+      if(dates){doc.setFontSize((8)*pdfEchelle());doc.text(dates,15,y);y+=4.2;}
+      doc.setTextColor(0);
+      if(e.obs)y=texte(e.obs,15,y,pageW-30);
+      var imgs=(e.photos||[]).filter(function(id){return cache&&cache[id];});
+      var x=15,W=56,gap=5;
+      imgs.forEach(function(id){
+        var im=cache[id],h=Math.min(42,W*im.h/im.w),w=h*im.w/im.h;
+        if(x+W>pageW-14){x=15;y+=44;}
+        if(y+44>pageH-18){doc.addPage();dessinerEnTetePdf(doc,null,today().slice(0,4));y=PDF_HEADER_CONTENU_Y;x=15;}
+        try{doc.addImage(im.url,'JPEG',x,y,w,h);}catch(err){}
+        x+=W+gap;
+      });
+      if(imgs.length)y+=46;else y+=2;
+    });
+    y+=2;
+  }
+  if(S.fournisseurs&&(p.fournisseurs||[]).length){
+    y=pjxPdfTitre(doc,y,'Fournisseurs et intervenants');
+    var tot=0;
+    var rowsF=p.fournisseurs.map(function(f){var t=pjxTotalFourn(p,f.tiers);tot+=t;return [pjxNomTiers(f.tiers),f.specialite||'',f.tel||'',fmtPdf(t)];});
+    rowsF.push(['Total','','',fmtPdf(tot)]);
+    y=pjxPdfTable(doc,y,['Nom','Specialite','Telephone','Total paye'],rowsF,{3:{halign:'right'}});
+  }
+  if(c.texte){
+    y=pjxPdfTitre(doc,y,'Conclusion');
+    y=texte(c.texte,15,y,pageW-30)+2;
+  }
+  if(c.responsable||c.proprietaire){
+    if(y>pageH-45){doc.addPage();dessinerEnTetePdf(doc,null,today().slice(0,4));y=PDF_HEADER_CONTENU_Y;}
+    y+=10;
+    doc.setDrawColor(0);doc.setLineWidth(0.3);
+    doc.line(15,y,85,y);doc.line(pageW-85,y,pageW-15,y);
+    doc.setFont(pdfFontFamille(),'normal');doc.setFontSize((8.5)*pdfEchelle());doc.setTextColor(60);
+    doc.text('Le responsable du projet',15,y+4.5);doc.text('Le proprietaire du projet',pageW-85,y+4.5);
+    doc.setTextColor(0);doc.setFont(pdfFontFamille(),'bold');
+    if(c.responsable)doc.text(c.responsable,15,y+9);
+    if(c.proprietaire)doc.text(c.proprietaire,pageW-85,y+9);
+    doc.setFont(pdfFontFamille(),'normal');
+    y+=14;
+  }
+  return y;
+}
 function renderDettes(){
   var actives=(D.dettes||[]).filter(detteEstActive);
   var cloturees=(D.dettes||[]).filter(function(d){return !detteEstActive(d)&&d.autoType!=='decouvert_bancaire';});
@@ -11258,14 +11885,14 @@ function recalcProjet(p){
     return o.type==='deblocage'||(['depense','remboursement','don_accorde'].indexOf(o.type)>-1&&o.cptSrc===p.cpt);
   }).reduce(function(a,o){return a+Number(o.montant||0);},0);
   var epargneDisponible=Math.max(0,entreesReserve-sortiesReserve);
-  var budgetConsomme=sum(['depense','remboursement','don_accorde']);
+  var budgetConsomme=sum(['depense','remboursement','don_accorde'])+pjxFraisProjetTotal(ops);
   var budgetPrevu=Number(p.objectif||0);
   var budgetRestant=budgetPrevu-budgetConsomme;
   var tauxRealisation=budgetPrevu>0?Math.round(budgetConsomme/budgetPrevu*100):0;
   var now=new Date(),y=now.getFullYear(),m=now.getMonth();
   var depensesMois=ops.filter(function(o){return ['depense','remboursement','don_accorde'].indexOf(o.type)>-1&&o.date;})
     .filter(function(o){var d=new Date(o.date);return d.getMonth()===m&&d.getFullYear()===y;})
-    .reduce(function(a,o){return a+Number(o.montant||0);},0);
+    .reduce(function(a,o){return a+Number(o.montant||0)+Number(o.fraisProjet||0);},0);
   var joursRestants=p.dateCible?Math.ceil((new Date(p.dateCible)-new Date())/864e5):null;
   return {
     epargneDisponible:epargneDisponible,budgetPrevu:budgetPrevu,budgetEngage:budgetConsomme,
@@ -11413,6 +12040,7 @@ function confirmerSupprProjet(){
   var p=(D.projets||[])[i];
   if(!p){closeOv('ov-confirm-suppr-projet');_projetASupprimer=-1;return;}
   auditLog('Suppression projet','Projets',p.nom+' (epargne actuelle: '+fmt(p.actuel||0)+' F)','','Supprime par l\'utilisateur');
+  try{pjxPurgerProjet(p);}catch(e){}
   D.projets.splice(i,1);save();closeOv('ov-confirm-suppr-projet');renderProjets();notif('Projet supprime');
   _projetASupprimer=-1;
 }
@@ -11426,7 +12054,7 @@ function ouvrirProjOp(i,presetType){
   reinitialiserChampsOv('ov-proj-op');
   var ty=G('popr-type');if(ty)ty.value=presetType||'epargne';
   G('popr-lib').value='';G('popr-amt').value='';G('popr-tiers').value='';G('popr-echeance').value='';
-  G('popr-frais').value='';G('popr-frais-payeur').value='moi';
+  G('popr-frais').value='';var _fp=G('popr-frais-payeur');_fp.value='moi';_fp.removeAttribute('data-mode');
   G('popr-date').value=today();
   toggleProjOpFields();
   openOv('ov-proj-op');
@@ -11450,7 +12078,7 @@ function populateProjOpSelects(p){
   var catSel=G('popr-cat');
   if(catSel){
     var classe=t==='recette'?'7':'6';
-    catSel.innerHTML=PLAN_COMPTES_ARR.filter(function(c){return c.code.charAt(0)===classe;}).map(function(c){return '<option value="'+escHtml(c.code)+'|'+escHtml(c.lib)+'">'+escHtml(c.code)+' - '+escHtml(c.lib)+'</option>';}).join('');
+    if(t==='depense')catSel.innerHTML=pjxOptionsCatDepense(p);else catSel.innerHTML=PLAN_COMPTES_ARR.filter(function(c){return c.code.charAt(0)===classe;}).map(function(c){return '<option value="'+escHtml(c.code)+'|'+escHtml(c.lib)+'">'+escHtml(c.code)+' - '+escHtml(c.lib)+'</option>';}).join('');
   }
   var rembSel=G('popr-remb-pret');
   if(rembSel){
@@ -11466,16 +12094,16 @@ function toggleProjOpFields(){
   show('popr-row-cat',t==='depense'||t==='recette');
   show('popr-row-cpt-src',['deblocage','depense','don_accorde','remboursement','regularisation','epargne'].indexOf(t)>-1);
   show('popr-row-cpt-dest',['epargne','recette','don_recu','pret_obtenu','participation','regularisation','deblocage'].indexOf(t)>-1);
-  show('popr-row-tiers',['don_recu','don_accorde','pret_obtenu','participation'].indexOf(t)>-1);
+  show('popr-row-tiers',['depense','don_recu','don_accorde','pret_obtenu','participation'].indexOf(t)>-1);
   show('popr-row-echeance',t==='pret_obtenu');
   show('popr-row-remb-select',t==='remboursement');
-  show('popr-row-frais-payeur',['pret_obtenu','remboursement'].indexOf(t)>-1);
+  pjxMajFraisPayeur(t,show);
   var srcLbl=G('popr-cpt-src-lbl'),destLbl=G('popr-cpt-dest-lbl'),catLbl=G('popr-cat-lbl'),tiersLbl=G('popr-tiers-lbl');
   var titre=G('popr-title');
   if(titre&&PROJ_OP_LABELS[t])titre.innerHTML=PROJ_OP_LABELS[t].ico+' '+PROJ_OP_LABELS[t].lib;
   if(t==='epargne'){if(srcLbl)srcLbl.textContent='Depuis quel compte';if(destLbl)destLbl.textContent='Compte epargne du projet';}
   if(t==='deblocage'){if(srcLbl)srcLbl.textContent='Compte epargne du projet';if(destLbl)destLbl.textContent='Vers quel compte';}
-  if(t==='depense'){if(srcLbl)srcLbl.textContent='Compte de paiement';if(catLbl)catLbl.textContent='Categorie de charge';}
+  if(t==='depense'){if(srcLbl)srcLbl.textContent='Compte de paiement';if(catLbl)catLbl.textContent='Categorie de depense du projet';if(tiersLbl)tiersLbl.textContent='Fournisseur / beneficiaire (optionnel)';}
   if(t==='recette'){if(destLbl)destLbl.textContent='Compte de reception';if(catLbl)catLbl.textContent='Categorie de produit';}
   if(t==='don_recu'){if(destLbl)destLbl.textContent='Compte de reception';if(tiersLbl)tiersLbl.textContent='Donateur';}
   if(t==='don_accorde'){if(srcLbl)srcLbl.textContent='Compte de paiement';if(tiersLbl)tiersLbl.textContent='Beneficiaire';}
@@ -11560,7 +12188,13 @@ function saveProjOp(){
       var op=posterOperationProjet(p,'depense',amt,date,lib,lignesDep,'AC',{cptSrc:cptSrc,categorie:catLib,tiers:tiers,recId:recId});
       if(!op){annulerDebitApresEchecEcriture(cptSrc,amt,null);notif('Depense annulee - l\'ecriture correspondante a echoue',true);return;}
       D.depenses.push({categorie:catLib,libelle:lib,montant:amt,date:date,tiers:tiers,compte:cptSrc,projet:p.code,_pid:recId});
-      if(frais>0)appliquerFrais(cptSrc,frais,'Depense projet '+p.nom,date,tiers);
+      if(frais>0){
+        op.frais=frais;op.fraisPayeur=payeurFrais;
+        if(payeurFrais==='projet'){if(appliquerFrais(cptSrc,frais,'Depense projet '+p.nom,date,tiers,p.code))op.fraisProjet=frais;}
+        else if(payeurFrais==='fournisseur'||payeurFrais==='mo'){/* frais retenus sur le montant envoye : aucun debit en plus, aucune ecriture 627 */}
+        else appliquerFrais(cptSrc,frais,'Depense projet '+p.nom,date,tiers);
+        syncProjetActuel(p);
+      }
       finaliserProjOp(op);
     });
   }
@@ -11807,7 +12441,7 @@ function renderProjets(){
       '<div style="display:flex;justify-content:space-between;font-size:calc(13px*var(--fscale));margin:9px 0 3px"><span style="font-weight:600;color:var(--green)">'+fmt(r.budgetConsomme)+' F consomme</span><span style="color:var(--text2)">sur '+fmt(r.budgetPrevu)+' F</span></div>'+
       '<div class="pb"><div class="pf '+pf+'" style="width:'+pctBudget+'%"></div></div>'+
       '<div style="font-size:calc(11px*var(--fscale));color:var(--text2);margin-top:5px">'+(p.dateCible?(projEcheanceTxt(p).replace('Cible : ','Cible: ')+(r.joursRestants!==null?(' ('+(r.joursRestants>=0?r.joursRestants+' j restants':'echeance depassee')+')'):'')):'Cible: Non definie')+'</div>'+
-      '<div class="pj-body">'+
+      '<div class="pj-body">'+pjxOngletsBar(p,i)+'<div style="display:'+(pjxTabCourant(p)==='ops'?'block':'none')+'">'+
         '<div class="pj-ind">'+
           '<div class="pj-ind-it"><div class="pj-ind-lbl">Budget prevu</div><div class="pj-ind-val">'+fmt(r.budgetPrevu)+' F</div></div>'+
           '<div class="pj-ind-it"><div class="pj-ind-lbl">Budget engage</div><div class="pj-ind-val">'+fmt(r.budgetEngage)+' F</div></div>'+
@@ -11827,9 +12461,10 @@ function renderProjets(){
           '<div class="bdg bs" data-act="pdf" data-i="'+i+'">Rapport PDF</div>'+
           '<div class="bdg br" data-act="del" data-i="'+i+'">Supprimer</div>'+
         '</div>'+
+        pjxCatsHtml(p,i)+
         '<div class="card-hd" style="padding-left:0">Operations</div>'+
         '<div class="pj-tl">'+timeline+'</div>'+
-      '</div>';
+      '</div>'+(pjxTabCourant(p)==='ops'?'':'<div>'+pjxPanneauHtml(p,i)+'</div>')+'</div>';
     div.querySelector('.pj-hd').addEventListener('click',function(){toggleProjCard(i);});
     div.querySelectorAll('[data-op]').forEach(function(btn){
       btn.addEventListener('click',function(e){e.stopPropagation();ouvrirProjOp(i,btn.getAttribute('data-op'));});
@@ -11850,6 +12485,7 @@ function renderProjets(){
     if(_projOpenSet[i])div.classList.add('open');
     el.appendChild(div);
   });
+  try{pjxHydrate();}catch(e){}
 }
 
 // ---- Cloture ----
@@ -11883,7 +12519,7 @@ function confirmerClotureProjet(){
 }
 
 // ---- Rapport PDF ----
-function construireRapportProjetPdf(i){
+function construireRapportProjetPdf(i,cache){
   var p=(D.projets||[])[i];if(!p)return null;
   if(!window.jspdf||!window.jspdf.jsPDF){notif('Bibliotheque PDF non chargee (pas de connexion internet ?)',true);return null;}
   var jsPDF=window.jspdf.jsPDF;
@@ -11918,19 +12554,23 @@ function construireRapportProjetPdf(i){
     doc.setFont(pdfFontFamille(),'normal');doc.setFontSize((9)*pdfEchelle());doc.setTextColor(120);
     doc.text('Aucune operation enregistree.',15,y);doc.setTextColor(0);
   }
+  try{var yE=(body.length&&doc.lastAutoTable)?doc.lastAutoTable.finalY+8:y+8;pjxPdfExtras(doc,p,yE,cache||{});}catch(errE){console.warn('pjxPdfExtras',errE);}
   dessinerPiedDePagePdf(doc);
   doc._nomFichier='Projet_'+(p.code||p.nom).replace(/[^a-zA-Z0-9]/g,'_')+'.pdf';
   return doc;
 }
 function telechargerRapportProjet(i){
-  try{
-    var doc=construireRapportProjetPdf(i);if(!doc)return;
-    doc.save(doc._nomFichier);
-    notif('Rapport PDF telecharge');
-  }catch(err){
-    console.error('Erreur PDF projet:',err);
-    notif('Erreur generation PDF: '+(err&&err.message?err.message:err),true);
-  }
+  var pp=(D.projets||[])[i];if(!pp)return;
+  pjxChargerPhotosPdf(pp).then(function(cache){
+    try{
+      var doc=construireRapportProjetPdf(i,cache);if(!doc)return;
+      doc.save(doc._nomFichier);
+      notif('Rapport PDF telecharge');
+    }catch(err){
+      console.error('Erreur PDF projet:',err);
+      notif('Erreur generation PDF: '+(err&&err.message?err.message:err),true);
+    }
+  });
 }
 
 // ============ FAMILLE ============
