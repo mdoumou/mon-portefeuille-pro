@@ -922,7 +922,11 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
         <div id="t-fonds-tiers"></div>
       </div>
       <div class="card"><div class="card-hd">Repartition</div><div class="ch"><canvas id="ch-tres"></canvas></div></div>
-      <div id="t-tx-anchor" class="sec" style="margin-top:14px">Mouvements (<span id="t-tx-periode-lbl">Tout l'historique</span>)</div>
+      <div class="acc open" id="acc-tresHist">
+        <div class="acc-hd" id="t-tx-anchor" onclick="toggleAcc('tresHist')">
+          <span class="acc-ico">&#x1F4DC;</span><span class="acc-ttl">Historique des mouvements</span><span id="t-tx-periode-lbl" style="font-weight:700;color:var(--gold2);font-size:calc(12px*var(--fscale))">Mois en cours</span><span class="acc-chev">&#x25B6;</span>
+        </div>
+        <div class="acc-body">
       <div class="chips" id="chips-tres">
         <div class="chip on" data-cpt="tous" onclick="filtTx('tous',this)">Tous</div>
         <div class="chip" data-cpt="Wave 76" onclick="filtTx('Wave 76',this)">W76</div>
@@ -935,7 +939,9 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
         <div class="chip" data-cpt="Especes" onclick="filtTx('Especes',this)">Especes</div>
         <div class="chip" data-cpt="Frais Transfert" onclick="filtTx('Frais Transfert',this)">Frais</div>
       </div>
-      <div class="card"><div id="t-tx"></div></div>
+      <div id="t-tx"></div>
+        </div>
+      </div>
       <div class="acc" id="acc-pertesCaisse">
         <div class="acc-hd" onclick="toggleAcc('pertesCaisse')">
           <span class="acc-ico">&#x1F4B8;</span><span class="acc-ttl">Perte / argent retrouve<span id="pertes-badge" style="display:none;margin-left:6px;background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;font-size:10px"></span></span><span class="acc-chev">&#x25B6;</span>
@@ -1151,6 +1157,12 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
       <div id="pr-f-list"></div>
       <div style="font-weight:700;font-size:calc(14px*var(--fscale));color:var(--green);margin:15px 0 9px">Ce qu'on m'a promis</div>
       <div id="pr-r-list"></div>
+      <div class="acc" id="acc-promHisto" style="margin-top:16px">
+        <div class="acc-hd" onclick="toggleAcc('promHisto')">
+          <span class="acc-ico">&#x1F4DC;</span><span class="acc-ttl">Historique des promesses</span><span id="pr-histo-resume" style="font-weight:700;color:var(--gold2);font-size:calc(12px*var(--fscale))"></span><span class="acc-chev">&#x25B6;</span>
+        </div>
+        <div class="acc-body"><div class="chips" id="pr-histo-chips"></div><div id="pr-histo-list"></div></div>
+      </div>
     </div>
 
     <!-- NOTES -->
@@ -2568,6 +2580,13 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
   <img id="pjx-ph-img" alt="Photo" style="width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:var(--border)">
   <button class="btn-p btn-red" style="margin-top:10px" onclick="pjxSupprPhoto()">Supprimer la photo</button><button class="btn-s" onclick="closeOv('ov-pjx-photo')">Fermer</button>
 </div></div>
+<div class="ov" id="ov-prom-histo-conf"><div class="modal" onclick="event.stopPropagation()">
+  <div class="card-hd">Historique des promesses</div>
+  <p id="prom-histo-conf-texte" style="font-size:calc(13.5px*var(--fscale));color:var(--text2);line-height:1.6;margin:12px 0 18px"></p>
+  <button class="btn-p btn-red" onclick="promHistoDel()">Confirmer</button>
+  <button class="btn-s" style="margin-top:9px" onclick="closeOv('ov-prom-histo-conf')">Annuler</button>
+</div></div>
+
 <div class="ov" id="ov-pjx-conf"><div class="modal" onclick="event.stopPropagation()">
   <div class="card-hd" id="pjx-conf-titre">Confirmer</div>
   <p id="pjx-conf-texte" style="font-size:calc(13.5px*var(--fscale));color:var(--text2);line-height:1.6;margin:12px 0 18px"></p>
@@ -3901,7 +3920,7 @@ function ensureDDefaults(){
   if(D.parametres.decouvertAutorise==null)D.parametres.decouvertAutorise=false;
   if(D.parametres.decouvertPlafond==null)D.parametres.decouvertPlafond=0;
   if(D.parametres.epargneUrgence==null)D.parametres.epargneUrgence=false;
-  ['transactions','revenus','depenses','dettes','promesses','tontines','projets','famille','foyer','depots','ecritures','tiers','prets','regularisations','emprunts','historiqueImpressions','journalAudit','iaHistorique','iaConversationsArchivees','comptesPersonnalises','journauxPersonnalises','manquants','excedents','notes','feuilles'].forEach(function(k){if(!D[k])D[k]=[];});
+  ['transactions','revenus','depenses','dettes','promesses','tontines','projets','famille','foyer','depots','ecritures','tiers','prets','regularisations','emprunts','historiqueImpressions','journalAudit','iaHistorique','iaConversationsArchivees','comptesPersonnalises','journauxPersonnalises','manquants','excedents','notes','feuilles','promessesHisto'].forEach(function(k){if(!D[k])D[k]=[];});
   migrerRetenuesVersManquants();
   ensureMenuRapide();
   ensureDdm();
@@ -10264,6 +10283,7 @@ function doRealiserProm(){
   var frais=Number((G('real-prom-frais')||{}).value||0);
   var catV=(G('real-prom-cat')||{}).value||(_promAction==='encaisser'?'79|Autre revenu':'699|Autres charges'),catP=catV.split('|'),catCode=catP[0],catLib=catP[1]||catP[0];
   function finaliserProm(){
+    promHistoAjouter(p,'realisee',Math.min(amt,p.montant),cpt);
     if(amt>=p.montant){D.promesses.splice(_promIdx,1);}
     else{D.promesses[_promIdx].montant-=amt;}
     save();closeOv('ov-real-prom');renderPromesses();
@@ -10312,10 +10332,56 @@ function migrerPromessesHorsBilan(){
   });
   if(ch)save();
 }
+function promHistoAjouter(p,statut,montant,compte){
+  if(!D.promessesHisto)D.promessesHisto=[];
+  D.promessesHisto.push({type:p.type,personne:p.personne,tiers:p.tiers||'',description:p.description||'',montant:Number(montant!=null?montant:p.montant)||0,datePromesse:p.date||'',dateEvt:today(),statut:statut,compte:compte||''});
+}
+var _promHistoFiltre='tous',_promHistoIdx=-2;
+function promHistoFiltrer(f){_promHistoFiltre=f;renderPromHisto();}
+function promHistoAskDel(i){
+  _promHistoIdx=i;
+  var t=G('prom-histo-conf-texte');
+  if(t)t.textContent=i===-1?'Vider tout l\'historique des promesses ? Les promesses en cours ne sont pas touchees.':'Retirer cette ligne de l\'historique ? Les ecritures et les promesses en cours ne sont pas touchees.';
+  openOv('ov-prom-histo-conf');
+}
+function promHistoDel(){
+  if(_promHistoIdx===-1)D.promessesHisto=[];
+  else if(_promHistoIdx>=0&&D.promessesHisto)D.promessesHisto.splice(_promHistoIdx,1);
+  _promHistoIdx=-2;save();closeOv('ov-prom-histo-conf');renderPromHisto();
+}
+function renderPromHisto(){
+  var el=G('pr-histo-list');if(!el)return;
+  var all=D.promessesHisto||[];
+  var nR=all.filter(function(h){return h.statut!=='annulee';}).length,nA=all.length-nR;
+  var rs=G('pr-histo-resume');if(rs)rs.textContent=nR+' realisee(s) - '+nA+' annulee(s)';
+  var ch=G('pr-histo-chips');
+  if(ch)ch.innerHTML=[['tous','Tout'],['realisee','Realisees'],['annulee','Annulees']].map(function(c){return '<div class="chip'+(_promHistoFiltre===c[0]?' on':'')+'" onclick="promHistoFiltrer(\''+c[0]+'\')">'+c[1]+'</div>';}).join('');
+  var rows=[];
+  all.forEach(function(h,i){
+    var an=h.statut==='annulee';
+    if(_promHistoFiltre==='realisee'&&an)return;
+    if(_promHistoFiltre==='annulee'&&!an)return;
+    rows.push({h:h,i:i});
+  });
+  rows.sort(function(a,b){return String(b.h.dateEvt||'').localeCompare(String(a.h.dateEvt||''))||b.i-a.i;});
+  if(!rows.length){el.innerHTML='<div class="empty"><div class="empty-txt">Aucun historique</div></div>';return;}
+  el.innerHTML=rows.map(function(r){
+    var h=r.h,an=h.statut==='annulee',dette=h.statut==='dette';
+    var etat=an?'Annulee':dette?'Convertie en dette':(h.type==='faite'?'Decaissee':'Encaissee');
+    var coul=an?'var(--red)':'var(--green)';
+    return '<div class="pd"><div class="pd-row"><div><div class="pd-nom">'+(h.type==='faite'?'A ':'De ')+escHtml(h.personne)+'</div>'+
+      (h.tiers?'<span class="pd-tiers">'+escHtml(h.tiers)+'</span>':'')+
+      '<div class="pd-sub">'+escHtml(h.description)+'</div>'+
+      '<div class="pd-sub">'+etat+' le '+fmtD(h.dateEvt)+(h.compte?' - '+escHtml(h.compte):'')+'</div></div>'+
+      '<div style="text-align:right"><div class="pd-amt" style="color:'+coul+(an?';text-decoration:line-through':'')+'">'+fmt(h.montant)+' F</div></div></div>'+
+      '<div class="pd-actions"><span class="bdg" style="color:'+coul+'">'+etat+'</span><span class="bdg bs" onclick="promHistoAskDel('+r.i+')">Retirer</span></div></div>';
+  }).join('')+'<button class="btn-s" style="width:100%;margin-top:6px" onclick="promHistoAskDel(-1)">Vider l\'historique</button>';
+}
 function annulerProm(i){
   try{migrerPromessesHorsBilan();}catch(e){}
   var p=(D.promesses||[])[i];if(!p)return;
   // Promesse hors comptabilite : rien a contrepasser, on retire simplement l'engagement.
+  promHistoAjouter(p,'annulee');
   D.promesses.splice(i,1);save();notif('Promesse annulee');renderPromesses();
   try{renderAll();}catch(e){}
 }
@@ -10328,6 +10394,7 @@ function promToDetteDirect(i){
   ],'');
   if(!refPTD){notif('Conversion refusee - l\'ecriture correspondante a echoue',true);return;}
   D.dettes.push({creancier:p.personne,tiers:p.tiers||'',type:'401|Personne physique',objet:p.description,montant:p.montant,echeance:p.date||'',contrepartie:'tresorerie'});
+  promHistoAjouter(p,'dette');
   D.promesses.splice(i,1);save();renderPromesses();notif('Converti en dette');
 }
 function promToDette(){
@@ -10389,6 +10456,7 @@ function renderPromesses(){
   }
   makeList(faites,'pr-f-list');
   makeList(recues,'pr-r-list');
+  renderPromHisto();
 }
 
 // ============ DEPOTS AUTRUI ============
@@ -14496,6 +14564,7 @@ function ouvrirOperationsCompteMoisCourant(compte){
     chps.querySelectorAll('.chip[data-cpt]').forEach(function(c){if(c.getAttribute('data-cpt')===compte)match=c;});
     if(match)match.classList.add('on');
   }
+  try{var _ac=G('acc-tresHist');if(_ac&&!_ac.classList.contains('open'))toggleAcc('tresHist');}catch(e){}
   renderTxList(compte,true);
   var mv=document.getElementById('t-tx-anchor');
   if(mv&&mv.scrollIntoView)mv.scrollIntoView({behavior:'smooth',block:'start'});
@@ -14506,6 +14575,7 @@ function filtTx(f,el){
   if(el)el.classList.add('on');
   renderTxList(f,false);
 }
+function filtTxCourant(){renderTxList(_txFiltre||'tous');}
 // Historique complet de la tresorerie = mouvements deja traces dans D.transactions + mouvements du
 // Journal (lignes des comptes de tresorerie 52/521/531.../57) qui n'y ont pas de trace. Beaucoup
 // d'operations (depenses, partages, manquants, projets...) modifient le solde et le Journal sans
@@ -14549,6 +14619,7 @@ function historiqueTresorerieComplet(){
   tout.sort(function(a,b){return String(a.t.date||'').localeCompare(String(b.t.date||''))||(a.seq-b.seq);});
   return tout.map(function(x){return x.t;});
 }
+var _txFiltre='tous';
 function renderTxList(f,moisCourantSeulement){
   var hist=historiqueTresorerieComplet();
   var list=f==='tous'?hist:hist.filter(function(t){return t.compte===f||t.compteDest===f;});
@@ -14561,22 +14632,23 @@ function renderTxList(f,moisCourantSeulement){
     });});
     list.sort(function(a,b){return String(a.date||'').localeCompare(String(b.date||''));});
   }
-  if(moisCourantSeulement){
-    var y=new Date().getFullYear(),m=new Date().getMonth();
-    list=list.filter(function(t){var d=new Date(t.date);return d.getMonth()===m&&d.getFullYear()===y;});
-  }
+  _txFiltre=f;
+  var bT=bornesPeriode(_periodes.tres||'mois',_periodePerso.tres);
+  list=list.filter(function(t){return dansPeriode(t.date,bT);});
   var lbl=G('t-tx-periode-lbl');
-  if(lbl)lbl.textContent=moisCourantSeulement?'Mois en cours':'Tout l\'historique';
+  if(lbl)lbl.textContent=bT.code==='tout'?'Tout l\'historique':(bT.code==='mois'?'Mois en cours':periodeLibelle(bT));
+  var totE=0,totS=0;
+  list.forEach(function(t){if(t.type==='credit')totE+=Number(t.montant||0);else if(t.type==='debit')totS+=Number(t.montant||0);});
   var el=G('t-tx');if(!el)return;
-  if(!(list||[]).length){el.innerHTML='<div class="empty"><div class="empty-txt">Aucun mouvement</div></div>';return;}
-  el.innerHTML=[...list].reverse().map(function(t){
+  if(!(list||[]).length){el.innerHTML='<div class="empty"><div class="empty-txt">Aucun mouvement sur cette periode</div></div>';return;}
+  el.innerHTML='<div class="card"><div class="sr"><span>Entrees</span><span style="color:var(--green)">+'+fmt(totE)+' F</span></div><div class="sr"><span>Sorties</span><span style="color:var(--red)">-'+fmt(totS)+' F</span></div></div><div class="card">'+[...list].reverse().map(function(t){
     var isTr=t.type==='transfert';
     return '<div class="tx">'+
       '<div class="tx-ico '+(isTr?'itr':t.type==='credit'?'icr':'idb')+'">'+(isTr?'T':t.type==='credit'?'+':'-')+'</div>'+
       '<div class="tx-inf"><div class="tx-lib">'+escHtml(t.libelle)+'</div><div class="tx-meta">'+fmtD(t.date)+(t.tiers?' - '+escHtml(t.tiers):'')+(t.ref?' - '+escHtml(t.ref):'')+'</div>'+
       '<span class="tx-tag">'+t.compte+(isTr?' vers '+t.compteDest:'')+'</span></div>'+
       '<div class="tx-amt '+(isTr?'':t.type==='credit'?'acr':'adb')+'">'+(isTr?'':t.type==='credit'?'+':'-')+fmt(t.montant)+' F</div></div>';
-  }).join('');
+  }).join('')+'</div>';
 }
 
 // ============ REVENUS ============
@@ -14654,7 +14726,7 @@ function choisirPeriode(cle,code){
 }
 function majPeriodePerso(cle,k,v){if(!_periodePerso[cle])return;_periodePerso[cle][k]=v;rerenderPeriode(cle);}
 function rerenderPeriode(cle){
-  try{if(cle==='dep')renderDep();else if(cle==='rev')renderRev();else if(cle==='tres')renderSoldesPeriode();}catch(e){console.warn('periode',e);}
+  try{if(cle==='dep')renderDep();else if(cle==='rev')renderRev();else if(cle==='tres'){renderSoldesPeriode();filtTxCourant();}}catch(e){console.warn('periode',e);}
 }
 // ---- Releve : boutons de periode (remplissent Du/Au puis generent le releve) ----
 var REL_PERIODES=[['mois','Ce mois'],['passe','Mois passe'],['7j','7 jours'],['trim','Trimestre'],['annee','Annee']];
@@ -14984,11 +15056,25 @@ function bornesPilotage(){
   else {debut=firstOfMonthISO(y,m);label='Mois en cours';}
   return {debut:debut,fin:today(),label:label};
 }
+function synchroniserPeriodesModules(){
+  // La periode choisie a l'Accueil s'applique a Depenses, Revenus et Tresorerie (historique compris).
+  var map={mois:'mois',exercice:'annee'};
+  var code=map[pilotagePeriode]||'perso';
+  var b=bornesPilotage();
+  ['dep','rev','tres'].forEach(function(k){
+    _periodes[k]=code;
+    if(code==='perso')_periodePerso[k]={d:b.debut,f:b.fin};
+  });
+}
 function changerPeriodePilotage(p,btn){
   pilotagePeriode=p;
+  try{synchroniserPeriodesModules();}catch(e){}
   document.querySelectorAll('#pilotage-periode-chips .chip').forEach(function(c){c.classList.remove('on');});
   if(btn)btn.classList.add('on');
   renderPilotage();
+  try{renderDep();}catch(e){}
+  try{renderRev();}catch(e){}
+  try{renderSoldesPeriode();filtTxCourant();}catch(e){}
 }
 // CAF (Capacite d'AutoFinancement) - SYSCOHADA revise, methode additive a partir du resultat :
 //   CAF = Resultat net + dotations (charges calculees : 681, 687, 691, 697, 85)
@@ -15063,7 +15149,7 @@ function calculerEpargneReellePeriode(debut,fin){
 function couleurTaux(t){return t>=15?'var(--green)':(t>=5?'var(--orange)':'var(--red)');}
 
 // ---- Rubriques repliables du tableau de bord (accordeons) ----
-var DASH_ACC_DEFAULT={soldesPer:false,pilotage:true,revdep:false,alertes:false,echeances:false,rapEvolution:true,rapClotures:false,rapExport:false,rapDrive:false,rapPwaDiag:false,rapSecurite:false,rapApparence:false,rapRegularisation:false,rapDanger:false,pertesCaisse:false,caisseManq:true,caisseExc:true,ddmCat:true,ddmSorties:true,ddmJeudis:false};
+var DASH_ACC_DEFAULT={tresHist:true,promHisto:false,soldesPer:false,pilotage:true,revdep:false,alertes:false,echeances:false,rapEvolution:true,rapClotures:false,rapExport:false,rapDrive:false,rapPwaDiag:false,rapSecurite:false,rapApparence:false,rapRegularisation:false,rapDanger:false,pertesCaisse:false,caisseManq:true,caisseExc:true,ddmCat:true,ddmSorties:true,ddmJeudis:false};
 function loadDashAccState(){try{return JSON.parse(localStorage.getItem('mp_dash_acc')||'{}');}catch(e){return {};}}
 function saveDashAccState(st){try{localStorage.setItem('mp_dash_acc',JSON.stringify(st));}catch(e){}}
 function initDashAccordions(){
