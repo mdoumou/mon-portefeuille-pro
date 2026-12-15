@@ -650,6 +650,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
         <button class="hdr-btn" title="Recherche (Ctrl+K)" onclick="ouvrirRecherche()">&#x1F50D;</button>
         <button class="hdr-btn" title="Actualiser" onclick="refreshApp()">&#x1F504;</button>
         <button class="hdr-btn" title="Cle API IA" onclick="openOv('ov-apikey')">&#x1F511;</button>
+        <button class="hdr-btn" id="fs-btn" title="Plein ecran" onclick="basculerPleinEcran()">&#x26F6;</button>
         <button class="hdr-btn" title="Deconnexion" onclick="doLogout()">&#x1F512;</button>
       </div>
     </div>
@@ -909,7 +910,10 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
           <button class="hdr-btn" style="width:28px;height:28px;font-size:calc(12px*var(--fscale))" title="Parametres de securisation" onclick="ouvrirParamTresorerie()">&#x2699;</button>
         </div>
       </div>
-      <button class="btn-s" style="width:100%;margin-bottom:10px;font-size:calc(12.5px*var(--fscale))" onclick="ouvrirSoldeOuverture()">Saisir mes soldes d'ouverture</button>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="btn-p btn-gold" style="flex:1;margin:0;font-size:calc(13px*var(--fscale))" onclick="ouvrirNouveauTransfert()">&#x21C4; Transfert</button>
+        <button class="btn-s" style="flex:1;margin:0;font-size:calc(12.5px*var(--fscale))" onclick="ouvrirSoldeOuverture()">Soldes d'ouverture</button>
+      </div>
       <div class="acc" id="acc-soldesPer">
         <div class="acc-hd" onclick="toggleAcc('soldesPer')">
           <span class="acc-ico">&#x1F4CA;</span><span class="acc-ttl">Soldes de la periode</span><span id="t-soldes-per-resume" style="font-weight:700;color:var(--gold2);font-size:calc(13px*var(--fscale))"></span><span class="acc-chev">&#x25B6;</span>
@@ -3357,6 +3361,15 @@ function ouvrirNouvellePromesse(){ouvrirNouvelleSaisie('ov-prom',['prom-pers','p
 function ouvrirNouvelleReg(){ouvrirNouvelleSaisie('ov-regularisation',['reg-lib','reg-amt'],['reg-tiers'],['reg-date']);}
 function ouvrirNouvelleFam(){ouvrirNouvelleSaisie('ov-fam',['fam-nom','fam-charge'],['fam-tiers'],[]);var fp=G('fam-per');if(fp)fp.value='mensuel';}
 function ouvrirNouvelleTontine(){ouvrirNouvelleSaisie('ov-ton',['ton-nom','ton-mise','ton-nb','ton-tour','ton-commission'],['ton-tiers'],['ton-debut','ton-debut2']);var tv=G('ton-type-valeur');if(tv)tv.value='especes';toggleTonCategorie();}
+function basculerPleinEcran(){
+  var el=document.documentElement;
+  try{
+    if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}
+    else if(el.requestFullscreen){el.requestFullscreen({navigationUI:'hide'}).catch(function(){notif('Plein ecran refuse par le navigateur - installe l\'appli (menu Chrome > Ajouter a l\'ecran d\'accueil)',true);});}
+    else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();}
+    else notif('Plein ecran non disponible - installe l\'appli (menu > Ajouter a l\'ecran d\'accueil)',true);
+  }catch(e){notif('Plein ecran indisponible',true);}
+}
 function ouvrirNouveauTransfert(){ouvrirNouvelleSaisie('ov-transfert',[],[],[]);var d=G('tr-date');if(d)d.value=today();}
 function ouvrirNouveauTiersForm(){ouvrirNouvelleSaisie('ov-tiers',[],[],[]);}
 function closeOv(id){var el=G(id);if(el){var etaitOuvert=el.classList.contains('on');el.classList.remove('on');if(etaitOuvert)planifierReinitOv(id);}}
