@@ -693,6 +693,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
       <div class="nav-grp-lbl">Projets &amp; famille</div>
       <button class="nb" id="nb-projets" onclick="goPage('projets',this)"><span class="ni">&#x1F3AF;</span>Projets</button>
       <button class="nb" id="nb-famille" onclick="goPage('famille',this)"><span class="ni">&#x1F46A;</span>Famille</button>
+      <button class="nb" id="nb-maman" onclick="goPage('maman',this)"><span class="ni">&#x1F495;</span>Maman</button>
       <button class="nb" id="nb-calendrier" onclick="goPage('calendrier',this)"><span class="ni">&#x1F4C5;</span>Calendrier</button>
     </div>
     <div class="nav-grp">
@@ -1265,6 +1266,45 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
         <div class="info-box" style="margin-bottom:10px">Pour une depense familiale ponctuelle (pas un montant fixe chaque mois) : urgence medicale, frais de scolarite, imprevu... Enregistree directement, sans creer de charge recurrente.</div>
         <button class="btn-p btn-gold" style="font-size:calc(14px*var(--fscale));padding:11px;margin-bottom:10px" onclick="ouvrirDepenseOccasionnelleFamille()">+ Nouvelle depense occasionnelle</button>
         <div id="fam-occ-list"></div>
+      </div>
+    </div>
+
+    <!-- MAMAN -->
+    <div id="pg-maman" style="display:none">
+      <div class="sec">Espace Maman</div>
+      <div class="card">
+        <div class="sr"><span>Avances a me rembourser</span><span id="mm-avances" style="color:var(--gold)">0 F</span></div>
+        <div class="sr"><span>Boite Magal (collecte)</span><span id="mm-boite" style="color:var(--green)">0 F</span></div>
+        <div class="sr"><span>Retards des cotisantes</span><span id="mm-retards" style="color:var(--red)">0 F</span></div>
+      </div>
+      <div id="mm-fonds"></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="btn-p btn-gold" style="flex:1;margin:0;font-size:calc(13px*var(--fscale))" onclick="mmOuvrirPayer()">Payer pour maman</button>
+        <button class="btn-s" style="flex:1;margin:0;font-size:calc(12.5px*var(--fscale))" onclick="mmMamanMeDonne()">Maman me rembourse</button>
+      </div>
+      <div class="acc open" id="acc-mmMagal">
+        <div class="acc-hd" onclick="toggleAcc('mmMagal')"><span class="acc-ico">&#x1F4E6;</span><span class="acc-ttl">Ndatte Magal (collecte)</span><span id="mm-magal-res" style="font-weight:700;color:var(--gold2);font-size:calc(12px*var(--fscale))"></span><span class="acc-chev">&#x25B6;</span></div>
+        <div class="acc-body">
+          <div class="info-box" style="margin-bottom:10px">L'argent collecte est mis dans la boite : il n'entre pas dans ta tresorerie. Le montant du est calcule d'apres le rythme (jour ou mois) depuis la date de debut ; tu saisis ce qui est vraiment recu.</div>
+          <div id="mm-magal-list"></div>
+          <div style="display:flex;gap:8px;margin-top:8px"><button class="btn-s" style="flex:1;margin:0" onclick="mmOuvrirRemise()">Remettre la boite</button><button class="btn-s" style="flex:1;margin:0" onclick="mmOuvrirCfg()">Gerer la liste</button></div>
+          <div id="mm-remises" style="margin-top:8px"></div>
+        </div>
+      </div>
+      <div class="acc open" id="acc-mmTon">
+        <div class="acc-hd" onclick="toggleAcc('mmTon')"><span class="acc-ico">&#x1F91D;</span><span class="acc-ttl">Tontines de maman</span><span id="mm-ton-res" style="font-weight:700;color:var(--gold2);font-size:calc(12px*var(--fscale))"></span><span class="acc-chev">&#x25B6;</span></div>
+        <div class="acc-body">
+          <div id="mm-ton-list"></div>
+          <button class="btn-p btn-gold" style="margin-top:8px" onclick="mmPayerMoisTontines()">Payer le mois (global)</button>
+        </div>
+      </div>
+      <div class="acc open" id="acc-mmRec">
+        <div class="acc-hd" onclick="toggleAcc('mmRec')"><span class="acc-ico">&#x1F6D2;</span><span class="acc-ttl">Depenses courantes</span><span id="mm-rec-res" style="font-weight:700;color:var(--gold2);font-size:calc(12px*var(--fscale))"></span><span class="acc-chev">&#x25B6;</span></div>
+        <div class="acc-body"><div id="mm-rec-list"></div><div class="info-box" style="margin-top:8px">Les imprevus : utilise « Payer pour maman » avec le type Depense quotidienne.</div></div>
+      </div>
+      <div class="acc" id="acc-mmOps">
+        <div class="acc-hd" onclick="toggleAcc('mmOps')"><span class="acc-ico">&#x1F9FE;</span><span class="acc-ttl">Operations pour maman</span><span id="mm-ops-res" style="font-weight:700;color:var(--gold2);font-size:calc(12px*var(--fscale))"></span><span class="acc-chev">&#x25B6;</span></div>
+        <div class="acc-body"><div id="mm-ops-list"></div></div>
       </div>
     </div>
 
@@ -2584,6 +2624,59 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
   <img id="pjx-ph-img" alt="Photo" style="width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:var(--border)">
   <button class="btn-p btn-red" style="margin-top:10px" onclick="pjxSupprPhoto()">Supprimer la photo</button><button class="btn-s" onclick="closeOv('ov-pjx-photo')">Fermer</button>
 </div></div>
+<div class="ov" id="ov-maman-enc"><div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-hd"></div><div class="modal-title" id="mm-enc-titre">Encaisser</div>
+  <div class="fg"><label class="fl">Montant recu (FCFA)</label><input class="fc" type="number" id="mm-enc-amt"></div>
+  <div class="fg"><label class="fl">Date</label><input class="fc" type="date" id="mm-enc-date"></div>
+  <div class="fg"><label class="fl">Note (optionnel)</label><input class="fc" type="text" id="mm-enc-note" placeholder="ex: avance pour la semaine"></div>
+  <button class="btn-p btn-gold" onclick="mmSaveEnc()">Enregistrer</button><button class="btn-s" onclick="closeOv('ov-maman-enc')">Annuler</button>
+</div></div>
+<div class="ov" id="ov-maman-rem"><div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-hd"></div><div class="modal-title">Remettre la boite</div>
+  <div class="info-box" id="mm-rem-info"></div>
+  <div class="fg"><label class="fl">Montant remis (FCFA)</label><input class="fc" type="number" id="mm-rem-amt"></div>
+  <div class="fg"><label class="fl">Date</label><input class="fc" type="date" id="mm-rem-date"></div>
+  <div class="fg"><label class="fl">Remis a (optionnel)</label><input class="fc" type="text" id="mm-rem-note" placeholder="nom"></div>
+  <button class="btn-p btn-gold" onclick="mmSaveRemise()">Enregistrer</button><button class="btn-s" onclick="closeOv('ov-maman-rem')">Annuler</button>
+</div></div>
+<div class="ov" id="ov-maman-pay"><div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-hd"></div><div class="modal-title">Payer pour maman</div>
+  <div class="fg"><label class="fl">Pour quoi ?</label><input class="fc" type="text" id="mm-pay-lib" placeholder="ex: Tontines de decembre"></div>
+  <div class="fr"><div class="fg"><label class="fl">Montant (FCFA)</label><input class="fc" type="number" id="mm-pay-amt"></div><div class="fg"><label class="fl">Date</label><input class="fc" type="date" id="mm-pay-date"></div></div>
+  <div class="fg"><label class="fl">Type</label><select class="fc" id="mm-pay-type"><option value="tontine">Tontine</option><option value="quotidienne">Depense quotidienne</option><option value="mensuelle">Depense mensuelle</option></select></div>
+  <div class="fg"><label class="fl">Comment le compter ?</label><select class="fc" id="mm-pay-mode" onchange="mmMajPayMode()"><option value="avance">Avance a maman (elle me rembourse)</option><option value="perso">Ma depense (comptee dans mes depenses)</option><option value="maman">Elle m'a donne l'argent (rien dans ma tresorerie)</option></select></div>
+  <div class="fg" id="mm-pay-cpt-row"><label class="fl">Compte utilise</label><select class="fc" id="mm-pay-cpt"><option value="Wave 76">Wave 76</option><option value="Wave 77">Wave 77</option><option value="Orange Money">Orange Money</option><option value="Mix by Yas">Mix by Yas</option><option value="XpressCash">XpressCash</option><option value="Banque Courant">Banque Courant</option><option value="Banque Epargne">Banque Epargne</option><option value="Especes">Especes</option></select></div>
+  <button class="btn-p btn-gold" onclick="mmSavePayer()">Enregistrer</button><button class="btn-s" onclick="closeOv('ov-maman-pay')">Annuler</button>
+</div></div>
+<div class="ov" id="ov-maman-cfg"><div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-hd"></div><div class="modal-title">Listes de maman</div>
+  <div class="card-hd">Je gere a partir du</div>
+  <div class="fr"><div class="fg"><input class="fc" type="date" id="mm-cfg-depuis"></div><div class="fg"><button class="btn-s" style="margin:0" onclick="mmMajDepuis()">Appliquer</button></div></div>
+  <div class="info-box">Les cotisations par jour et les tontines sont comptees a partir de cette date ; les cotisations par mois commencent le mois suivant.</div>
+  <div class="card-hd" style="margin-top:14px">Cotisantes du Magal</div>
+  <div id="mm-cfg-part"></div>
+  <div class="fg" style="margin-top:8px"><input class="fc" type="text" id="mm-np-nom" placeholder="Nom"></div>
+  <div class="fr"><div class="fg"><input class="fc" type="number" id="mm-np-amt" placeholder="Montant"></div><div class="fg"><select class="fc" id="mm-np-freq"><option value="jour">par jour</option><option value="mois">par mois</option></select></div></div>
+  <button class="btn-s" onclick="mmAjouterPart()">Ajouter la cotisante</button>
+  <div class="card-hd" style="margin-top:14px">Tontines de maman</div>
+  <div id="mm-cfg-ton"></div>
+  <div class="fg" style="margin-top:8px"><input class="fc" type="text" id="mm-nt-nom" placeholder="Nom de la tontine"></div>
+  <div class="fr"><div class="fg"><input class="fc" type="number" id="mm-nt-amt" placeholder="Montant par fois"></div><div class="fg"><input class="fc" type="text" id="mm-nt-jours" placeholder="Jours ex: jeudi,dimanche (vide = mensuel)"></div></div>
+  <button class="btn-s" onclick="mmAjouterTon()">Ajouter la tontine</button>
+  <div class="card-hd" style="margin-top:14px">Depenses courantes</div>
+  <div id="mm-cfg-rec"></div>
+  <div class="fg" style="margin-top:8px"><input class="fc" type="text" id="mm-nr-lib" placeholder="Libelle (ex: Lessive)"></div>
+  <div class="fr"><div class="fg"><input class="fc" type="number" id="mm-nr-amt" placeholder="Montant"></div><div class="fg"><select class="fc" id="mm-nr-freq"><option value="jour">par jour</option><option value="mois">par mois</option></select></div></div>
+  <button class="btn-s" onclick="mmAjouterRec()">Ajouter la depense</button>
+  <button class="btn-p btn-gold" style="margin-top:12px" onclick="closeOv('ov-maman-cfg')">Fermer</button>
+</div></div>
+<div class="ov" id="ov-maman-conf"><div class="modal" onclick="event.stopPropagation()">
+  <div class="card-hd">Confirmation</div>
+  <p id="mm-conf-texte" style="font-size:calc(13.5px*var(--fscale));color:var(--text2);line-height:1.6;margin:12px 0 18px"></p>
+  <button class="btn-p btn-red" onclick="mmConfOk()">Confirmer</button>
+  <button class="btn-s" style="margin-top:9px" onclick="closeOv('ov-maman-conf')">Annuler</button>
+</div></div>
+
 <div class="ov" id="ov-prom-histo-conf"><div class="modal" onclick="event.stopPropagation()">
   <div class="card-hd">Historique des promesses</div>
   <p id="prom-histo-conf-texte" style="font-size:calc(13.5px*var(--fscale));color:var(--text2);line-height:1.6;margin:12px 0 18px"></p>
@@ -3361,6 +3454,228 @@ function ouvrirNouvellePromesse(){ouvrirNouvelleSaisie('ov-prom',['prom-pers','p
 function ouvrirNouvelleReg(){ouvrirNouvelleSaisie('ov-regularisation',['reg-lib','reg-amt'],['reg-tiers'],['reg-date']);}
 function ouvrirNouvelleFam(){ouvrirNouvelleSaisie('ov-fam',['fam-nom','fam-charge'],['fam-tiers'],[]);var fp=G('fam-per');if(fp)fp.value='mensuel';}
 function ouvrirNouvelleTontine(){ouvrirNouvelleSaisie('ov-ton',['ton-nom','ton-mise','ton-nb','ton-tour','ton-commission'],['ton-tiers'],['ton-debut','ton-debut2']);var tv=G('ton-type-valeur');if(tv)tv.value='especes';toggleTonCategorie();}
+// ============ ESPACE MAMAN ============
+var MM_JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+function mmSeed(){
+  var d0=today().slice(0,8)+'01';
+  function P(n,m,f){return {id:'mp'+Math.random().toString(36).slice(2,8),nom:n,montant:m,freq:f,debut:d0};}
+  function T(n,m,j){return {id:'mt'+Math.random().toString(36).slice(2,8),nom:n,montant:m,jours:j};}
+  return {magal:{participants:[P('Ndeye Ndong (maman)',6000,'mois'),P('Mame Diarra Dia',200,'jour'),P('Fatou Diouf',200,'jour'),P('Amy Saw',200,'jour'),P('Fat Loum',5000,'mois'),P('Bousso Diop',500,'jour'),P('Khady Moundaw',6000,'mois')],encaissements:[],remises:[]},
+    tontines:[T('Mbene Sow',1050,[4,0]),T('Gass Ndiaye',1250,[3,6]),T('Ndiima Gui',600,[3,6]),T('Avec',5000,[])],ops:[]};
+}
+function mmData(){
+  if(!D.maman)D.maman=mmSeed();
+  var m=D.maman;if(!m.magal)m.magal={participants:[],encaissements:[],remises:[]};if(!m.tontines)m.tontines=[];if(!m.ops)m.ops=[];
+  if(!m.v2){
+    m.v2=true;m.depuis='2026-12-22';
+    m.magal.participants.forEach(function(p){p.debut=(p.freq==='jour')?m.depuis:'2027-01-01';});
+    m.tontines.forEach(function(t){t.depuis=m.depuis;});
+    m.recurrents=[{id:'mc1',lib:'Lessive',montant:15000,freq:'mois'},{id:'mc2',lib:'Petit dejeuner (environ)',montant:500,freq:'jour'}];
+    m.fonds=[{id:'mf1',lib:'Ndatte Mbene Sow (laisse par maman)',montant:10000,date:'2026-12-20',confirme:false}];
+  }
+  if(!m.recurrents)m.recurrents=[];if(!m.fonds)m.fonds=[];
+  return m;
+}
+function mmAppliquerDepuis(date){
+  var m=mmData();if(!date)return;
+  var d=new Date(date+'T00:00:00'),suivant=new Date(d.getFullYear(),d.getMonth()+1,1);
+  var iso=suivant.getFullYear()+'-'+String(suivant.getMonth()+1).padStart(2,'0')+'-01';
+  m.depuis=date;
+  m.magal.participants.forEach(function(p){p.debut=(p.freq==='jour')?date:(date.slice(8)==='01'?date:iso);});
+  m.tontines.forEach(function(t){t.depuis=date;});
+}
+function mmJoursMois(t,y,mo){
+  var dep=t.depuis||'';
+  var iso=function(d){return y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');};
+  if(!t.jours||!t.jours.length){
+    if(!dep)return 1;
+    var ym=y+'-'+String(mo+1).padStart(2,'0');
+    if(dep.slice(0,7)<ym)return 1;
+    if(dep.slice(0,7)===ym)return dep.slice(8)==='01'?1:0;
+    return 0;
+  }
+  var n=0,nb=new Date(y,mo+1,0).getDate();
+  for(var d=1;d<=nb;d++){if(dep&&iso(d)<dep)continue;if(t.jours.indexOf(new Date(y,mo,d).getDay())>-1)n++;}
+  return n;
+}
+function mmJoursRec(r,y,mo){
+  var dep=mmData().depuis||'',nb=new Date(y,mo+1,0).getDate(),n=0;
+  for(var d=1;d<=nb;d++){var iso=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');if(!dep||iso>=dep)n++;}
+  return n;
+}
+function mmDuTontine(t,y,mo){return mmJoursMois(t,y,mo)*Number(t.montant||0);}
+function mmDu(p){
+  var deb=p.debut||today(),a=new Date(deb+'T00:00:00'),b=new Date(today()+'T00:00:00');
+  if(b<a)return 0;
+  if(p.freq==='jour')return (Math.round((b-a)/86400000)+1)*Number(p.montant||0);
+  return ((b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth()+1)*Number(p.montant||0);
+}
+function mmEnc(p){return mmData().magal.encaissements.filter(function(e){return e.pid===p.id;}).reduce(function(a,e){return a+Number(e.montant||0);},0);}
+function mmBoite(){var m=mmData().magal;return m.encaissements.reduce(function(a,e){return a+Number(e.montant||0);},0)-m.remises.reduce(function(a,r){return a+Number(r.montant||0);},0);}
+function mmPretsMaman(){var o=[];(D.prets||[]).forEach(function(p,i){if(p.tiers==='MAMAN'&&pretEstActif(p))o.push(i);});return o;}
+function renderMaman(){
+  if(!G('pg-maman'))return;
+  var m=mmData(),now=new Date(),y=now.getFullYear(),mo=now.getMonth();
+  var avances=mmPretsMaman().reduce(function(a,i){return a+pretReste(D.prets[i]);},0);
+  var retards=0;
+  var h=m.magal.participants.map(function(p){
+    var du=mmDu(p),enc=mmEnc(p),sd=enc-du;
+    if(sd<0)retards-=sd;
+    var col=sd<0?'var(--red)':(sd>0?'var(--green)':'var(--text2)'),et=sd<0?'Retard':(sd>0?'Avance':'A jour');
+    return '<div class="pd"><div class="pd-row"><div><div class="pd-nom">'+escHtml(p.nom)+'</div><div class="pd-sub">'+fmt(p.montant)+' F / '+(p.freq==='jour'?'jour':'mois')+' - du depuis le '+fmtD(p.debut)+' : '+fmt(du)+' F - recu '+fmt(enc)+' F</div></div>'+
+      '<div style="text-align:right"><div class="pd-amt" style="color:'+col+'">'+(sd>0?'+':'')+fmt(sd)+' F</div><div class="pd-sub" style="color:'+col+'">'+et+'</div></div></div>'+
+      '<div class="pd-actions"><span class="bdg" onclick="mmOuvrirEnc(\''+p.id+'\')">+ Encaisser</span></div></div>';
+  }).join('')||'<div class="empty"><div class="empty-txt">Aucune cotisante</div></div>';
+  var el=G('mm-magal-list');if(el)el.innerHTML=h;
+  var rm=G('mm-remises');if(rm)rm.innerHTML=m.magal.remises.length?'<div class="pd-sub" style="margin-bottom:4px">Remises de la boite</div>'+m.magal.remises.slice().reverse().map(function(r){return '<div class="sr"><span>'+fmtD(r.date)+(r.note?' - '+escHtml(r.note):'')+'</span><span>'+fmt(r.montant)+' F</span></div>';}).join(''):'';
+  var tl=G('mm-ton-list'),totMois=0,paye=0;
+  var ht=m.tontines.map(function(t){
+    var du=mmDuTontine(t,y,mo);totMois+=du;
+    var rythme=(t.jours&&t.jours.length)?t.jours.map(function(j){return MM_JOURS[j];}).join(' et ')+' - '+mmJoursMois(t,y,mo)+' jours ce mois':'une fois par mois';
+    return '<div class="sr"><span>'+escHtml(t.nom)+'<br><span style="font-size:calc(11px*var(--fscale));color:var(--text2)">'+rythme+' - '+fmt(t.montant)+' F par fois</span></span><span style="color:var(--gold)">'+fmt(du)+' F</span></div>';
+  }).join('')||'<div class="empty"><div class="empty-txt">Aucune tontine</div></div>';
+  var cle=today().slice(0,7);
+  m.ops.forEach(function(o){if(o.type==='tontine'&&String(o.date||'').slice(0,7)===cle)paye+=Number(o.montant||0);});
+  if(tl)tl.innerHTML=ht+'<div class="sr" style="margin-top:6px"><b>Total du mois</b><b style="color:var(--gold)">'+fmt(totMois)+' F</b></div><div class="sr"><span>Deja paye ce mois</span><span>'+fmt(paye)+' F</span></div>';
+  m._totMois=totMois;
+  var rl=G('mm-rec-list'),totRec=0;
+  if(rl)rl.innerHTML=m.recurrents.map(function(r){
+    var nj=mmJoursRec(r,y,mo),prevu=r.freq==='jour'?nj*Number(r.montant||0):Number(r.montant||0);totRec+=prevu;
+    return '<div class="sr"><span>'+escHtml(r.lib)+'<br><span style="font-size:calc(11px*var(--fscale));color:var(--text2)">'+fmt(r.montant)+' F / '+(r.freq==='jour'?'jour - '+nj+' jours ce mois':'mois')+' - prevu '+fmt(prevu)+' F'+(function(){var k=m.ops.filter(function(o){return String(o.lib||'').indexOf(r.lib)===0&&String(o.date||'').slice(0,7)===today().slice(0,7);});return ' - paye '+fmt(k.reduce(function(a,o){return a+Number(o.montant||0);},0))+' F ('+k.length+(r.freq==='jour'?' jour(s)':' fois')+')';})()+'</span></span><span class="bdg" onclick="mmPayerRec(\''+r.id+'\')">'+(r.freq==='jour'?'Payer aujourd\'hui':'Payer')+'</span></div>';
+  }).join('')||'<div class="empty"><div class="empty-txt">Aucune depense courante</div></div>';
+  var rr=G('mm-rec-res');if(rr)rr.textContent=fmt(totRec)+' F prevus';
+  var fe=G('mm-fonds');
+  if(fe)fe.innerHTML=m.fonds.map(function(f){
+    return '<div class="card" style="margin-bottom:10px"><div class="sr"><span>Laisse par maman : '+escHtml(f.lib)+'</span><span style="color:var(--gold)">'+fmt(f.montant)+' F</span></div>'+
+      '<div class="pd-actions"><span class="bdg" style="color:'+(f.confirme?'var(--green)':'var(--orange)')+'">'+(f.confirme?'Confirme':'A confirmer')+'</span>'+(f.confirme?'':'<span class="bdg" onclick="mmConfirmerFonds(\''+f.id+'\')">Confirmer</span>')+'<span class="bdg bs" onclick="mmSupprFonds(\''+f.id+'\')">Retirer</span></div></div>';
+  }).join('');
+  var ol=G('mm-ops-list'),ops=m.ops.slice().reverse().slice(0,30);
+  var libMode={avance:'Avance',perso:'Ma depense',maman:'Argent de maman'};
+  if(ol)ol.innerHTML=ops.length?ops.map(function(o){return '<div class="sr"><span>'+escHtml(o.lib)+'<br><span style="font-size:calc(11px*var(--fscale));color:var(--text2)">'+fmtD(o.date)+' - '+(libMode[o.mode]||'')+(o.cpt?' - '+escHtml(o.cpt):'')+'</span></span><span>'+fmt(o.montant)+' F</span></div>';}).join(''):'<div class="empty"><div class="empty-txt">Aucune operation</div></div>';
+  function T(id,v){var e=G(id);if(e)e.textContent=v;}
+  T('mm-avances',fmt(avances)+' F');T('mm-boite',fmt(mmBoite())+' F');T('mm-retards',fmt(retards)+' F');
+  T('mm-magal-res',fmt(mmBoite())+' F en boite');T('mm-ton-res',fmt(totMois)+' F / mois');T('mm-ops-res',m.ops.length+' op.');
+}
+var _mmPid='',_mmConf=null;
+function mmOuvrirEnc(pid){
+  var p=mmData().magal.participants.find(function(x){return x.id===pid;});if(!p)return;
+  _mmPid=pid;var t=G('mm-enc-titre');if(t)t.textContent='Encaisser - '+p.nom;
+  G('mm-enc-amt').value=p.montant;G('mm-enc-date').value=today();G('mm-enc-note').value='';
+  openOv('ov-maman-enc');
+}
+function mmSaveEnc(){
+  var amt=Number(G('mm-enc-amt').value||0),date=G('mm-enc-date').value||today();
+  if(amt<=0){notif('Montant obligatoire',true);return;}
+  mmData().magal.encaissements.push({id:'me'+Date.now(),pid:_mmPid,montant:amt,date:date,note:G('mm-enc-note').value||''});
+  save();closeOv('ov-maman-enc');renderMaman();notif('Encaissement enregistre (boite)');
+}
+function mmOuvrirRemise(){
+  var b=mmBoite();G('mm-rem-info').textContent='Dans la boite : '+fmt(b)+' F. La remise est un simple suivi, hors tresorerie.';
+  G('mm-rem-amt').value=b>0?b:'';G('mm-rem-date').value=today();G('mm-rem-note').value='';openOv('ov-maman-rem');
+}
+function mmSaveRemise(){
+  var amt=Number(G('mm-rem-amt').value||0);
+  if(amt<=0){notif('Montant obligatoire',true);return;}
+  if(amt>mmBoite()+0.5){notif('Montant superieur a ce qu\'il y a dans la boite',true);return;}
+  mmData().magal.remises.push({id:'mr'+Date.now(),date:G('mm-rem-date').value||today(),montant:amt,note:G('mm-rem-note').value||''});
+  save();closeOv('ov-maman-rem');renderMaman();notif('Remise enregistree');
+}
+function mmMajPayMode(){var r=G('mm-pay-cpt-row'),m=(G('mm-pay-mode')||{}).value;if(r)r.style.display=(m==='maman')?'none':'';}
+function mmOuvrirPayer(lib,amt,type){
+  G('mm-pay-lib').value=lib||'';G('mm-pay-amt').value=amt||'';G('mm-pay-date').value=today();
+  G('mm-pay-type').value=type||'quotidienne';G('mm-pay-mode').value='avance';mmMajPayMode();openOv('ov-maman-pay');
+}
+function mmPayerMoisTontines(){
+  var m=mmData(),now=new Date(),lib='Tontines de maman - '+now.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  mmOuvrirPayer(lib,m._totMois||m.tontines.reduce(function(a,t){return a+mmDuTontine(t,now.getFullYear(),now.getMonth());},0),'tontine');
+}
+function mmSavePayer(){
+  var lib=(G('mm-pay-lib').value||'').trim(),amt=Number(G('mm-pay-amt').value||0),date=G('mm-pay-date').value||today();
+  var type=G('mm-pay-type').value,mode=G('mm-pay-mode').value,cpt=G('mm-pay-cpt').value;
+  if(!lib||amt<=0){notif('Libelle et montant obligatoires',true);return;}
+  var m=mmData();
+  function log(){m.ops.push({id:'mo'+Date.now(),date:date,lib:lib,montant:amt,type:type,mode:mode,cpt:mode==='maman'?'':cpt});save();renderMaman();}
+  closeOv('ov-maman-pay');
+  if(mode==='maman'){log();notif('Operation enregistree (argent de maman, rien dans ta tresorerie)');return;}
+  var tm=(D.tiers||[]).some(function(x){return x.code==='MAMAN';});if(!tm){D.tiers.push({code:'MAMAN',nom:'Maman',categorie:'Famille',tel:'',notes:'Tiers permanent : operations pour maman'});try{populateTiersSelects();}catch(e){}}
+  if(mode==='avance'){
+    var av0=(D.prets||[]).filter(function(p){return p.tiers==='MAMAN';}).reduce(function(a,p){return a+Number(p.montant||0);},0);
+    ouvrirNouveauPret();
+    G('pret-tiers').value='MAMAN';G('pret-deb').value='Maman';G('pret-obj').value=lib;G('pret-amt').value=amt;G('pret-cpt').value=cpt;G('pret-date').value=date;
+    savePret();
+    // l'ecriture peut attendre une confirmation (fonds de tiers) : on enregistre le suivi une fois le pret cree
+    var essais=0;(function att(){
+      var av1=(D.prets||[]).filter(function(p){return p.tiers==='MAMAN';}).reduce(function(a,p){return a+Number(p.montant||0);},0);
+      if(av1>av0){log();return;}
+      if(++essais<40&&document.querySelector('.ov.on'))setTimeout(att,500);
+    })();
+  } else {
+    var n0=(D.depenses||[]).length;
+    ouvrirNouvelleDep();
+    G('dep-cat').value='69|Charges familiales';G('dep-cpt').value=cpt;G('dep-lib').value=lib;G('dep-amt').value=amt;G('dep-date').value=date;G('dep-tiers').value='MAMAN';
+    saveDep();
+    var e2=0;(function att2(){
+      if((D.depenses||[]).length>n0){log();return;}
+      if(++e2<40&&document.querySelector('.ov.on'))setTimeout(att2,500);
+    })();
+  }
+}
+function mmPayerRec(id){
+  var r=mmData().recurrents.find(function(x){return x.id===id;});if(!r)return;
+  mmOuvrirPayer(r.lib+' - '+new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),r.montant,r.freq==='jour'?'quotidienne':'mensuelle');
+}
+function mmConfirmerFonds(id){var f=mmData().fonds.find(function(x){return x.id===id;});if(f){f.confirme=true;save();renderMaman();}}
+function mmSupprFonds(id){mmConfDemander('Retirer cette somme laissee par maman du suivi ?',function(){var m=mmData();m.fonds=m.fonds.filter(function(x){return x.id!==id;});save();renderMaman();});}
+function mmAjouterRec(){
+  var lib=(G('mm-nr-lib').value||'').trim(),amt=Number(G('mm-nr-amt').value||0);
+  if(!lib||amt<=0){notif('Libelle et montant obligatoires',true);return;}
+  mmData().recurrents.push({id:'mc'+Date.now(),lib:lib,montant:amt,freq:G('mm-nr-freq').value});
+  G('mm-nr-lib').value='';G('mm-nr-amt').value='';save();mmRenderCfg();renderMaman();
+}
+function mmSupprRec(id){mmConfDemander('Retirer cette depense courante de la liste ?',function(){var m=mmData();m.recurrents=m.recurrents.filter(function(x){return x.id!==id;});save();mmRenderCfg();renderMaman();});}
+function mmMajDepuis(){
+  var d=G('mm-cfg-depuis').value;if(!d){notif('Date obligatoire',true);return;}
+  mmAppliquerDepuis(d);save();renderMaman();notif('Date de debut appliquee');
+}
+function mmMamanMeDonne(){
+  var l=mmPretsMaman();
+  if(!l.length){notif('Aucune avance a rembourser par maman');return;}
+  ouvrirEncaissementPret(l[0],true);
+}
+function mmConfDemander(txt,fn){_mmConf=fn;var t=G('mm-conf-texte');if(t)t.textContent=txt;openOv('ov-maman-conf');}
+function mmConfOk(){var f=_mmConf;_mmConf=null;closeOv('ov-maman-conf');if(f)f();}
+function mmOuvrirCfg(){mmRenderCfg();openOv('ov-maman-cfg');}
+function mmRenderCfg(){
+  var m=mmData();
+  var di=G('mm-cfg-depuis');if(di)di.value=m.depuis||'';
+  var cr=G('mm-cfg-rec');if(cr)cr.innerHTML=m.recurrents.map(function(r){return '<div class="sr"><span>'+escHtml(r.lib)+' - '+fmt(r.montant)+' F / '+(r.freq==='jour'?'jour':'mois')+'</span><span class="bdg bs" onclick="mmSupprRec(\''+r.id+'\')">Retirer</span></div>';}).join('');
+  G('mm-cfg-part').innerHTML=m.magal.participants.map(function(p){return '<div class="sr"><span>'+escHtml(p.nom)+' - '+fmt(p.montant)+' F / '+(p.freq==='jour'?'jour':'mois')+'</span><span class="bdg bs" onclick="mmSupprPart(\''+p.id+'\')">Retirer</span></div>';}).join('');
+  G('mm-cfg-ton').innerHTML=m.tontines.map(function(t){return '<div class="sr"><span>'+escHtml(t.nom)+' - '+fmt(t.montant)+' F'+((t.jours&&t.jours.length)?' ('+t.jours.map(function(j){return MM_JOURS[j];}).join(', ')+')':' / mois')+'</span><span class="bdg bs" onclick="mmSupprTon(\''+t.id+'\')">Retirer</span></div>';}).join('');
+}
+function mmAjouterPart(){
+  var nom=(G('mm-np-nom').value||'').trim(),amt=Number(G('mm-np-amt').value||0);
+  if(!nom||amt<=0){notif('Nom et montant obligatoires',true);return;}
+  mmData().magal.participants.push({id:'mp'+Date.now(),nom:nom,montant:amt,freq:G('mm-np-freq').value,debut:today()});
+  G('mm-np-nom').value='';G('mm-np-amt').value='';save();mmRenderCfg();renderMaman();
+}
+function mmSupprPart(id){
+  mmConfDemander('Retirer cette cotisante ? Ses encaissements deja saisis seront aussi retires de la boite.',function(){
+    var m=mmData().magal;m.participants=m.participants.filter(function(p){return p.id!==id;});m.encaissements=m.encaissements.filter(function(e){return e.pid!==id;});
+    save();mmRenderCfg();renderMaman();
+  });
+}
+function mmAjouterTon(){
+  var nom=(G('mm-nt-nom').value||'').trim(),amt=Number(G('mm-nt-amt').value||0),jt=(G('mm-nt-jours').value||'').toLowerCase();
+  if(!nom||amt<=0){notif('Nom et montant obligatoires',true);return;}
+  var jours=[];MM_JOURS.forEach(function(j,i){if(jt.indexOf(j)>-1)jours.push(i);});
+  mmData().tontines.push({id:'mt'+Date.now(),nom:nom,montant:amt,jours:jours});
+  G('mm-nt-nom').value='';G('mm-nt-amt').value='';G('mm-nt-jours').value='';save();mmRenderCfg();renderMaman();
+}
+function mmSupprTon(id){
+  mmConfDemander('Retirer cette tontine de la liste ? Les paiements deja enregistres ne sont pas touches.',function(){
+    var m=mmData();m.tontines=m.tontines.filter(function(t){return t.id!==id;});save();mmRenderCfg();renderMaman();
+  });
+}
 function basculerPleinEcran(){
   var el=document.documentElement;
   try{
@@ -3935,6 +4250,7 @@ function ensureDDefaults(){
   if(D.parametres.epargneUrgence==null)D.parametres.epargneUrgence=false;
   ['transactions','revenus','depenses','dettes','promesses','tontines','projets','famille','foyer','depots','ecritures','tiers','prets','regularisations','emprunts','historiqueImpressions','journalAudit','iaHistorique','iaConversationsArchivees','comptesPersonnalises','journauxPersonnalises','manquants','excedents','notes','feuilles','promessesHisto'].forEach(function(k){if(!D[k])D[k]=[];});
   migrerRetenuesVersManquants();
+  try{migrerTiersLibreParNom();}catch(e){console.warn('migr passage',e);}
   ensureMenuRapide();
   ensureDdm();
   if(!D.tiers.some(function(x){return x.code===TIERS_PASSAGE_CODE;})){
@@ -3950,6 +4266,7 @@ function ensureDDefaults(){
   if(!D.tiers.some(function(x){return x.code===TIERS_MAISON_CODE;})){
     D.tiers.push({code:TIERS_MAISON_CODE,nom:'Maison',categorie:'Foyer',tel:'',notes:'Tiers permanent pour les depenses domestiques/ravitaillement et cadeaux non lies a une personne precise'});
   }
+  if(!D.tiers.some(function(x){return x.code==='MAMAN';})){D.tiers.push({code:'MAMAN',nom:'Maman',categorie:'Famille',tel:'',notes:'Tiers permanent : operations pour maman'});}
   if(!D.nextRef)D.nextRef=1;
   if(!D.nextProjRef)D.nextProjRef=1;
   if(!D.nextEmpRef)D.nextEmpRef=1;
@@ -5333,6 +5650,9 @@ function fillNomFromTiers(selId,nomId){
   if(!code)return;
   var t=(D.tiers||[]).find(function(x){return x.code===code;});
   if(t)nomEl.value=t.nom;
+  // Tiers a nom libre : le champ nom reprend le nom reel saisi (jamais le nom generique), pour que les
+  // dettes, prets, depots, promesses... soient cumules par personne.
+  if(estTiersNomLibre(code)){var _ri=G(selId+'-nom');if(_ri&&_ri.value.trim())nomEl.value=_ri.value.trim();}
 }
 function populateTiersSelects(){
   var ids=TIERS_SELECT_IDS;
@@ -5365,6 +5685,11 @@ function toggleTiersPassageInput(selectId){
       inp.placeholder=TIERS_NOM_LIBRE[sel.value].ph;
       inp.style.marginTop='6px';inp.autocomplete='off';
       if(sel.parentNode)sel.parentNode.insertBefore(inp,sel.nextSibling);
+      inp.addEventListener('input',function(){
+        var m=/fillNomFromTiers\('([^']+)','([^']+)'\)/.exec(sel.getAttribute('onchange')||'');
+        var tgt=m?G(m[2]):null;
+        if(tgt&&estTiersNomLibre(sel.value))tgt.value=inp.value.trim()||TIERS_NOM_LIBRE[sel.value].nom;
+      });
     }
     inp.placeholder=TIERS_NOM_LIBRE[sel.value].ph;
     inp.style.display='';
@@ -9409,6 +9734,8 @@ function histoMatch(cfg,it,e,l,accts){
   var code=it.tiers||'',nom=cfg.nom(it);
   if(code){
     if(estTiersNomLibre(code)&&nom){
+      // Element au nom generique (ex. "Tiers de passage") : il regroupe toutes les personnes de ce code.
+      if(normNomTiers(nom)===normNomTiers(TIERS_NOM_LIBRE[code].nom))return l.tiers===code;
       if(ligneDansCle(l,cleTiers(code,nom)))return true;
       return l.tiers===code&&!nomLigneTiers(l)&&histoTexteContient((e.libelle||'')+' '+(l.lib||''),nom);
     }
@@ -10330,6 +10657,39 @@ function doRealiserProm(){
 }
 // Promesses creees avant ce changement : leur ecriture d'origine (477 / 46) est contrepassee une seule fois,
 // pour que l'engagement sorte des creances et du BFR. Idempotent (marque p.memo).
+// Prets deja cumules sous le nom generique d'un tiers a nom libre (ex. "Tiers de passage") : ils sont
+// scindes par personne d'apres les ecritures (nom saisi sur chaque ligne). Conditions de securite : aucun
+// remboursement, ecritures toutes nommees, total des ecritures = montant du pret. Sinon rien n'est touche.
+function migrerTiersLibreParNom(){
+  var ch=false,prets=D.prets||[];
+  for(var i=0;i<prets.length;i++){
+    var p=prets[i];
+    if(!p||!p.tiers||!estTiersNomLibre(p.tiers))continue;
+    if(normNomTiers(p.debiteur)!==normNomTiers(TIERS_NOM_LIBRE[p.tiers].nom))continue;
+    if(p.statut&&p.statut!=='en_cours')continue;
+    if(Number(p.rembourse||0)>0||(p.remboursements||[]).length||p.contributions||p.depotOrigine)continue;
+    if(prets.some(function(o,j){return j!==i&&o.tiers===p.tiers&&o.dateCloture;}))continue;
+    var cpt=String(p.compte||'41'),par={},ok=true,vide=false;
+    (D.ecritures||[]).forEach(function(e){(e.lignes||[]).forEach(function(l){
+      if(l.tiers!==p.tiers||String(l.compte)!==cpt)return;
+      var nm=String(l.tiersNom||'').trim();
+      if(!nm){vide=true;return;}
+      var k=normNomTiers(nm);if(!par[k])par[k]={nom:nm,m:0};
+      par[k].m+=(l.sens==='D'?1:-1)*Number(l.montant||0);
+    });});
+    if(vide)continue;
+    var noms=Object.keys(par).filter(function(k){return Math.abs(par[k].m)>0.5;});
+    var tot=noms.reduce(function(a,k){return a+par[k].m;},0);
+    noms.forEach(function(k){if(par[k].m<0)ok=false;});
+    if(!ok||!noms.length||Math.abs(tot-Number(p.montant||0))>0.5)continue;
+    var base=JSON.parse(JSON.stringify(p)),neufs=[];
+    noms.forEach(function(k){var n=JSON.parse(JSON.stringify(base));n.debiteur=par[k].nom;n.montant=par[k].m;n.montantInitial=par[k].m;neufs.push(n);});
+    prets.splice.apply(prets,[i,1].concat(neufs));
+    i+=neufs.length-1;ch=true;
+  }
+  if(ch&&typeof save==='function'){try{save();}catch(e){}}
+  return ch;
+}
 function migrerPromessesHorsBilan(){
   var ch=false;
   (D.promesses||[]).forEach(function(p){
@@ -11003,6 +11363,8 @@ function savePret(){
   var cptSrc=(G('pret-cpt')||{}).value||'';
   var date=(G('pret-date')||{}).value||today();
   var frais=Number((G('pret-frais')||{}).value||0);
+  // Tiers a nom libre (Passage, Collegue...) : on retient le vrai nom saisi plutot que le nom generique.
+  try{if(estTiersNomLibre(tiers)&&(!deb||normNomTiers(deb)===normNomTiers(TIERS_NOM_LIBRE[tiers].nom))){var _nr=nomEffectifTiers('pret-tiers');if(_nr)deb=_nr;}}catch(e){}
   if(!deb||!amt){notif('Debiteur et montant obligatoires',true);return;}
   var pretVersTresorerie=cptSrc&&COMPTES_TRES.includes(cptSrc);
   var _dlaPret=D.dettes.length;
@@ -15162,7 +15524,7 @@ function calculerEpargneReellePeriode(debut,fin){
 function couleurTaux(t){return t>=15?'var(--green)':(t>=5?'var(--orange)':'var(--red)');}
 
 // ---- Rubriques repliables du tableau de bord (accordeons) ----
-var DASH_ACC_DEFAULT={tresHist:true,promHisto:false,soldesPer:false,pilotage:true,revdep:false,alertes:false,echeances:false,rapEvolution:true,rapClotures:false,rapExport:false,rapDrive:false,rapPwaDiag:false,rapSecurite:false,rapApparence:false,rapRegularisation:false,rapDanger:false,pertesCaisse:false,caisseManq:true,caisseExc:true,ddmCat:true,ddmSorties:true,ddmJeudis:false};
+var DASH_ACC_DEFAULT={mmRec:true,mmMagal:true,mmTon:true,mmOps:false,tresHist:true,promHisto:false,soldesPer:false,pilotage:true,revdep:false,alertes:false,echeances:false,rapEvolution:true,rapClotures:false,rapExport:false,rapDrive:false,rapPwaDiag:false,rapSecurite:false,rapApparence:false,rapRegularisation:false,rapDanger:false,pertesCaisse:false,caisseManq:true,caisseExc:true,ddmCat:true,ddmSorties:true,ddmJeudis:false};
 function loadDashAccState(){try{return JSON.parse(localStorage.getItem('mp_dash_acc')||'{}');}catch(e){return {};}}
 function saveDashAccState(st){try{localStorage.setItem('mp_dash_acc',JSON.stringify(st));}catch(e){}}
 function initDashAccordions(){
@@ -15762,6 +16124,7 @@ function renderAll(){
     else if(curPage==='ddm')renderDdm();
     else if(curPage==='projets')renderProjets();
     else if(curPage==='famille')renderFamille();
+    else if(curPage==='maman')renderMaman();
     else if(curPage==='fiscal')calcFiscal();
     else if(curPage==='social')calcSocial();
     else if(curPage==='calendrier')renderCal();
