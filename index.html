@@ -1303,8 +1303,8 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
         <div class="acc-body"><div id="mm-rec-list"></div><div class="info-box" style="margin-top:8px">Les imprevus : utilise « Payer pour maman » avec le type Depense quotidienne.</div></div>
       </div>
       <div class="acc" id="acc-mmOps">
-        <div class="acc-hd" onclick="toggleAcc('mmOps')"><span class="acc-ico">&#x1F9FE;</span><span class="acc-ttl">Operations pour maman</span><span id="mm-ops-res" style="font-weight:700;color:var(--gold2);font-size:calc(12px*var(--fscale))"></span><span class="acc-chev">&#x25B6;</span></div>
-        <div class="acc-body"><div id="mm-ops-list"></div></div>
+        <div class="acc-hd" onclick="toggleAcc('mmOps')"><span class="acc-ico">&#x1F9FE;</span><span class="acc-ttl">Historique de toutes les operations</span><span id="mm-ops-res" style="font-weight:700;color:var(--gold2);font-size:calc(12px*var(--fscale))"></span><span class="acc-chev">&#x25B6;</span></div>
+        <div class="acc-body"><div id="mm-hist-corps"></div><div id="mm-ops-list" style="display:none"></div></div>
       </div>
     </div>
 
@@ -2631,6 +2631,15 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
   <div class="fg"><label class="fl">Note (optionnel)</label><input class="fc" type="text" id="mm-enc-note" placeholder="ex: avance pour la semaine"></div>
   <button class="btn-p btn-gold" onclick="mmSaveEnc()">Enregistrer</button><button class="btn-s" onclick="closeOv('ov-maman-enc')">Annuler</button>
 </div></div>
+<div class="ov" id="ov-maman-hist"><div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-hd"></div><div class="modal-title" id="mm-hist-titre">Corriger</div>
+  <div class="card-hd">Versements recus</div>
+  <div id="mm-hist-list"></div>
+  <div class="card-hd" style="margin-top:14px">Date de debut du calcul</div>
+  <div class="fr"><div class="fg"><input class="fc" type="date" id="mm-hist-debut"></div><div class="fg"><button class="btn-s" style="margin:0" onclick="mmSaveDebut()">Appliquer</button></div></div>
+  <div class="info-box">Le montant du est compte a partir de cette date (par jour ou par mois).</div>
+  <button class="btn-p btn-gold" style="margin-top:10px" onclick="closeOv('ov-maman-hist')">Fermer</button>
+</div></div>
 <div class="ov" id="ov-maman-rem"><div class="modal" onclick="event.stopPropagation()">
   <div class="modal-hd"></div><div class="modal-title">Remettre la boite</div>
   <div class="info-box" id="mm-rem-info"></div>
@@ -3524,7 +3533,7 @@ function renderMaman(){
     var col=sd<0?'var(--red)':(sd>0?'var(--green)':'var(--text2)'),et=sd<0?'Retard':(sd>0?'Avance':'A jour');
     return '<div class="pd"><div class="pd-row"><div><div class="pd-nom">'+escHtml(p.nom)+'</div><div class="pd-sub">'+fmt(p.montant)+' F / '+(p.freq==='jour'?'jour':'mois')+' - du depuis le '+fmtD(p.debut)+' : '+fmt(du)+' F - recu '+fmt(enc)+' F</div></div>'+
       '<div style="text-align:right"><div class="pd-amt" style="color:'+col+'">'+(sd>0?'+':'')+fmt(sd)+' F</div><div class="pd-sub" style="color:'+col+'">'+et+'</div></div></div>'+
-      '<div class="pd-actions"><span class="bdg" onclick="mmOuvrirEnc(\''+p.id+'\')">+ Encaisser</span></div></div>';
+      '<div class="pd-actions"><span class="bdg" onclick="mmOuvrirEnc(\''+p.id+'\')">+ Encaisser</span><span class="bdg bs" onclick="mmOuvrirHist(\''+p.id+'\')">Corriger</span></div></div>';
   }).join('')||'<div class="empty"><div class="empty-txt">Aucune cotisante</div></div>';
   var el=G('mm-magal-list');if(el)el.innerHTML=h;
   var rm=G('mm-remises');if(rm)rm.innerHTML=m.magal.remises.length?'<div class="pd-sub" style="margin-bottom:4px">Remises de la boite</div>'+m.magal.remises.slice().reverse().map(function(r){return '<div class="sr"><span>'+fmtD(r.date)+(r.note?' - '+escHtml(r.note):'')+'</span><span>'+fmt(r.montant)+' F</span></div>';}).join(''):'';
@@ -3554,7 +3563,7 @@ function renderMaman(){
   if(ol)ol.innerHTML=ops.length?ops.map(function(o){return '<div class="sr"><span>'+escHtml(o.lib)+'<br><span style="font-size:calc(11px*var(--fscale));color:var(--text2)">'+fmtD(o.date)+' - '+(libMode[o.mode]||'')+(o.cpt?' - '+escHtml(o.cpt):'')+'</span></span><span>'+fmt(o.montant)+' F</span></div>';}).join(''):'<div class="empty"><div class="empty-txt">Aucune operation</div></div>';
   function T(id,v){var e=G(id);if(e)e.textContent=v;}
   T('mm-avances',fmt(avances)+' F');T('mm-boite',fmt(mmBoite())+' F');T('mm-retards',fmt(retards)+' F');
-  T('mm-magal-res',fmt(mmBoite())+' F en boite');T('mm-ton-res',fmt(totMois)+' F / mois');T('mm-ops-res',m.ops.length+' op.');
+  T('mm-magal-res',fmt(mmBoite())+' F en boite');try{mmRenderHistorique();}catch(e){console.warn('hist maman',e);}T('mm-ton-res',fmt(totMois)+' F / mois');T('mm-ops-res',m.ops.length+' op.');
 }
 var _mmPid='',_mmConf=null;
 function mmOuvrirEnc(pid){
@@ -3566,8 +3575,29 @@ function mmOuvrirEnc(pid){
 function mmSaveEnc(){
   var amt=Number(G('mm-enc-amt').value||0),date=G('mm-enc-date').value||today();
   if(amt<=0){notif('Montant obligatoire',true);return;}
-  mmData().magal.encaissements.push({id:'me'+Date.now(),pid:_mmPid,montant:amt,date:date,note:G('mm-enc-note').value||''});
+  var _pp=mmData().magal.participants.find(function(x){return x.id===_mmPid;});
+  mmData().magal.encaissements.push({id:'me'+Date.now(),pid:_mmPid,lib:'Magal - '+(_pp?_pp.nom:''),montant:amt,date:date,note:G('mm-enc-note').value||''});
   save();closeOv('ov-maman-enc');renderMaman();notif('Encaissement enregistre (boite)');
+}
+function mmOuvrirHist(pid){
+  var p=mmData().magal.participants.find(function(x){return x.id===pid;});if(!p)return;
+  _mmPid=pid;G('mm-hist-titre').textContent='Corriger - '+p.nom;G('mm-hist-debut').value=p.debut||'';
+  mmRenderHist();openOv('ov-maman-hist');
+}
+function mmRenderHist(){
+  var l=mmData().magal.encaissements.filter(function(e){return e.pid===_mmPid;}).slice().reverse();
+  G('mm-hist-list').innerHTML=l.length?l.map(function(e){return '<div class="sr"><span>'+fmtD(e.date)+(e.note?' - '+escHtml(e.note):'')+' - <b>'+fmt(e.montant)+' F</b></span><span class="bdg bs" onclick="mmSupprEnc(\''+e.id+'\')">Retirer</span></div>';}).join(''):'<div class="empty"><div class="empty-txt">Aucun versement</div></div>';
+}
+function mmSupprEnc(id){
+  mmConfDemander('Retirer ce versement ? La boite et le solde de la personne seront recalcules.',function(){
+    var m=mmData().magal;m.encaissements=m.encaissements.filter(function(e){return e.id!==id;});
+    save();mmRenderHist();renderMaman();openOv('ov-maman-hist');
+  });
+}
+function mmSaveDebut(){
+  var d=G('mm-hist-debut').value;if(!d){notif('Date obligatoire',true);return;}
+  var p=mmData().magal.participants.find(function(x){return x.id===_mmPid;});if(!p)return;
+  p.debut=d;save();renderMaman();notif('Date de debut modifiee');
 }
 function mmOuvrirRemise(){
   var b=mmBoite();G('mm-rem-info').textContent='Dans la boite : '+fmt(b)+' F. La remise est un simple suivi, hors tresorerie.';
@@ -3577,7 +3607,7 @@ function mmSaveRemise(){
   var amt=Number(G('mm-rem-amt').value||0);
   if(amt<=0){notif('Montant obligatoire',true);return;}
   if(amt>mmBoite()+0.5){notif('Montant superieur a ce qu\'il y a dans la boite',true);return;}
-  mmData().magal.remises.push({id:'mr'+Date.now(),date:G('mm-rem-date').value||today(),montant:amt,note:G('mm-rem-note').value||''});
+  mmData().magal.remises.push({id:'mr'+Date.now(),lib:'Remise de la boite',date:G('mm-rem-date').value||today(),montant:amt,note:G('mm-rem-note').value||''});
   save();closeOv('ov-maman-rem');renderMaman();notif('Remise enregistree');
 }
 function mmMajPayMode(){var r=G('mm-pay-cpt-row'),m=(G('mm-pay-mode')||{}).value;if(r)r.style.display=(m==='maman')?'none':'';}
@@ -3619,6 +3649,55 @@ function mmSavePayer(){
       if(++e2<40&&document.querySelector('.ov.on'))setTimeout(att2,500);
     })();
   }
+}
+function mmPeriodeBornes(){
+  var per=mmData().histPer||'mois',t=today(),y=t.slice(0,4);
+  if(per==='mois')return {d:t.slice(0,8)+'01',f:'9999-12-31',label:'Ce mois'};
+  if(per==='annee')return {d:y+'-01-01',f:'9999-12-31',label:'Cette annee'};
+  return {d:'0000-01-01',f:'9999-12-31',label:'Depuis le debut'};
+}
+function mmHistPeriode(p){mmData().histPer=p;save();mmRenderHistorique();}
+function mmHistType(t){mmData().histType=t;mmRenderHistorique();}
+function mmEvenements(){
+  var m=mmData(),ev=[],libMode={avance:'Avance a maman',perso:'Ma depense',maman:'Argent de maman'};
+  m.magal.encaissements.forEach(function(e){
+    var p=m.magal.participants.find(function(x){return x.id===e.pid;});
+    ev.push({date:e.date,lib:'Magal - '+(p?p.nom:'?'),sub:(e.note||'Versement recu (boite)'),montant:Number(e.montant||0),sens:1,type:'magal',cat:'enc',id:e.id});
+  });
+  m.magal.remises.forEach(function(r){ev.push({date:r.date,lib:'Remise de la boite',sub:r.note||'',montant:Number(r.montant||0),sens:-1,type:'magal',cat:'rem',id:r.id});});
+  m.ops.forEach(function(o){ev.push({date:o.date,lib:o.lib,sub:(libMode[o.mode]||'')+(o.cpt?' - '+o.cpt:''),montant:Number(o.montant||0),sens:-1,type:'paiement',cat:o.mode,id:o.id});});
+  (D.prets||[]).forEach(function(p){if(p.tiers!=='MAMAN')return;(p.remboursements||[]).forEach(function(r){ev.push({date:r.date,lib:'Maman me rembourse',sub:p.objet||'',montant:Number(r.montant||0),sens:1,type:'remb',cat:'remb',id:''});});});
+  m.fonds.forEach(function(f){ev.push({date:f.date,lib:'Laisse par maman : '+f.lib,sub:f.confirme?'Confirme':'A confirmer',montant:Number(f.montant||0),sens:1,type:'fonds',cat:'fonds',id:f.id});});
+  return ev;
+}
+function mmRenderHistorique(){
+  var el=G('mm-hist-corps');if(!el)return;
+  var m=mmData(),b=mmPeriodeBornes(),per=m.histPer||'mois',typ=m.histType||'tous';
+  var all=mmEvenements().filter(function(e){return (e.date||'')>=b.d&&(e.date||'')<=b.f;});
+  var sum=function(f){return all.filter(f).reduce(function(a,e){return a+e.montant;},0);};
+  var enc=sum(function(e){return e.cat==='enc';}),rem=sum(function(e){return e.cat==='rem';});
+  var pay=sum(function(e){return e.type==='paiement'&&e.cat!=='maman';}),pm=sum(function(e){return e.type==='paiement'&&e.cat==='maman';});
+  var rb=sum(function(e){return e.type==='remb';}),fo=sum(function(e){return e.type==='fonds';});
+  var chip=function(cle,txt,cur,fn){return '<button class="btn-s" style="width:auto;flex:1 1 0;min-width:0;white-space:nowrap;padding:6px 2px;font-size:calc(11px*var(--fscale));'+(cur===cle?'border-color:var(--gold);color:var(--gold2)':'')+'" onclick="'+fn+'(\''+cle+'\')">'+txt+'</button>';};
+  var box=function(l,v,c){return '<div style="flex:1 1 45%;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 10px"><div style="font-size:calc(11px*var(--fscale));color:var(--text2)">'+l+'</div><div style="font-weight:700;color:'+c+'">'+v+'</div></div>';};
+  var h='<div style="display:flex;gap:4px;margin-bottom:8px">'+chip('mois','Ce mois',per,'mmHistPeriode')+chip('annee','Cette annee',per,'mmHistPeriode')+chip('tout','Depuis le debut',per,'mmHistPeriode')+'</div>';
+  h+='<div style="display:flex;gap:4px;margin-bottom:10px">'+chip('tous','Tout',typ,'mmHistType')+chip('magal','Magal',typ,'mmHistType')+chip('paiement','Paiements',typ,'mmHistType')+chip('remb','Remb.',typ,'mmHistType')+chip('fonds','Laisse',typ,'mmHistType')+'</div>';
+  h+='<div style="font-weight:700;margin-bottom:8px">'+b.label+'</div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">'+box('Recu (Magal)','+ '+fmt(enc)+' F','#4ADE80')+box('Boite remise','- '+fmt(rem)+' F','#F87171')+box('Paye par moi','- '+fmt(pay)+' F','#F87171')+box('Rembourse par maman','+ '+fmt(rb)+' F','#4ADE80')+box('Argent de maman utilise','- '+fmt(pm)+' F','var(--text)')+box('Laisse par maman','+ '+fmt(fo)+' F','var(--gold2)')+'</div>';
+  var list=all.filter(function(e){return typ==='tous'||e.type===typ;}).sort(function(a,c){return String(c.date||'').localeCompare(String(a.date||''));});
+  if(!list.length)h+='<div class="empty"><div class="empty-txt">Aucune operation sur cette periode</div></div>';
+  else h+=list.slice(0,150).map(function(e){
+    var act=(e.cat==='enc'||e.cat==='rem'||e.cat==='fonds')?'<span class="bdg bs" style="margin-left:6px" onclick="mmSupprEvt(\''+e.cat+'\',\''+e.id+'\')">Retirer</span>':'';
+    return '<div class="fm" style="padding:9px 10px"><div style="flex:1;min-width:0"><div style="font-size:calc(13px*var(--fscale));font-weight:600">'+escHtml(e.lib)+'</div><div style="font-size:calc(11px*var(--fscale));color:var(--text2)">'+fmtD(e.date)+(e.sub?' - '+escHtml(e.sub):'')+'</div></div><div style="text-align:right;white-space:nowrap;font-weight:700;color:'+(e.sens>0?'var(--green)':'var(--red)')+'">'+(e.sens>0?'+':'-')+fmt(e.montant)+' F'+act+'</div></div>';
+  }).join('');
+  if(typ==='tous'||typ==='paiement')h+='<div class="info-box" style="margin-top:8px">Pour annuler un paiement ou une avance, passe par la page Depenses ou Prets : le suivi ici est seulement l\'historique.</div>';
+  el.innerHTML=h;
+  var rs=G('mm-ops-res');if(rs)rs.textContent=all.length+' op.';
+}
+function mmSupprEvt(cat,id){
+  if(cat==='enc')return mmSupprEnc(id);
+  if(cat==='rem'){mmConfDemander('Retirer cette remise ? Le montant revient dans la boite.',function(){var m=mmData().magal;m.remises=m.remises.filter(function(r){return r.id!==id;});save();renderMaman();});return;}
+  if(cat==='fonds')return mmSupprFonds(id);
 }
 function mmPayerRec(id){
   var r=mmData().recurrents.find(function(x){return x.id===id;});if(!r)return;
@@ -19934,6 +20013,7 @@ var CF_OPS={
   promToDetteDirect:'la conversion en dette',promToDette:'la conversion en dette',declarerPerteCaisse:'la perte de caisse',
   utiliserExcedent:"l'utilisation de l'exc\u00e9dent",confirmerSurplusAchat:'le paiement',doPaiementEcheance:"l'\u00e9ch\u00e9ance",
   doRallongeEmprunt:'la rallonge',doRachatEmprunt:'le rachat',doDebloquerEmprunt:'le d\u00e9blocage',confirmerEffacerArdoise:"l'effacement de l'ardoise",
+  mmSaveEnc:"l'encaissement Magal",mmSaveRemise:'la remise de la bo\u00eete',mmSavePayer:'le paiement pour maman',
   ddmSaveJeudi:"l'entr\u00e9e DDM",ddmSaveSortie:'la sortie DDM',validerOp:"l'\u00e9criture"
 };
 function cfCfg(){
@@ -19998,6 +20078,10 @@ function cfArrays(d){
   var o={};
   Object.keys(d||{}).forEach(function(k){if(Array.isArray(d[k]))o[k]=d[k];});
   if(d&&d.ddm){['entrees','sorties'].forEach(function(k){if(Array.isArray(d.ddm[k]))o['ddm.'+k]=d.ddm[k];});}
+  if(d&&d.maman){
+    if(d.maman.magal){['encaissements','remises'].forEach(function(k){if(Array.isArray(d.maman.magal[k]))o['maman.'+k]=d.maman.magal[k];});}
+    ['ops','fonds'].forEach(function(k){if(Array.isArray(d.maman[k]))o['maman.'+k]=d.maman[k];});
+  }
   return o;
 }
 function cfDiff(A,B){
